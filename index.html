@@ -1919,8 +1919,10 @@ function render(keepList){
     + '<div id="addForm" style="display:none;background:var(--card2);'
     + 'border-radius:14px;padding:13px;margin-top:8px">'
     + '<div class="ed"><div class="b">'
-    + '<button id="dirIn" class="on">Money in</button>'
-    + '<button id="dirOut">Money out</button></div>'
+    // MONEY OUT IS THE DEFAULT [Eden, 30 Nov 2026]: nearly every one-off she adds
+    // is spending, and a default of "in" quietly added her money the wrong way.
+    + '<button id="dirIn">Money in</button>'
+    + '<button id="dirOut" class="on">Money out</button></div>'
     + '<div class="f"><input id="xName" placeholder="what is it?" '
     + 'style="flex:2"><input id="xAmt" inputmode="decimal" placeholder="0.00" '
     + 'style="flex:1"></div>'
@@ -1937,7 +1939,7 @@ function render(keepList){
     + 'it here is what makes it count as YOURS rather than disappearing into '
     + 'the month.</div>'
     + '</div></div>';
-  let dir = 1;
+  let dir = -1;
   const dIn = document.getElementById("dirIn"), dOut = document.getElementById("dirOut");
   dIn.onclick  = () => { dir = 1;  dIn.className = "on"; dOut.className = ""; };
   dOut.onclick = () => { dir = -1; dOut.className = "on"; dIn.className = ""; };
@@ -2103,8 +2105,16 @@ function openEditor(i, rowEl, force){
     const xj = Number(String(i).slice(1));
     const cur = (extras[xj] && (extras[xj].w === "j" || extras[xj].w === "a"))
                 ? extras[xj].w : null;
+    // AND WHICH WAY, changeable in place too [Eden, 30 Nov 2026: added by mistake
+    // as money in, "i have to delete it and re-add it as money out cos i cant
+    // change it"].
+    const isIn = !!(extras[xj] && extras[xj].a > 0);
     b.innerHTML =
       '<div class="b">'
+      + '<button id="xDIn" class="' + (isIn ? "on" : "") + '">Money in</button>'
+      + '<button id="xDOut" class="' + (isIn ? "" : "on") + '">Money out</button>'
+      + '</div>'
+      + '<div class="b">'
       + '<button id="xWMe" class="' + (cur === null ? "on" : "") + '">Just me</button>'
       + '<button id="xWJt" class="' + (cur === "j" ? "on" : "") + '">Split</button>'
       + '<button id="xWTh" class="' + (cur === "a" ? "on" : "") + '">' + esc(P) + '</button>'
@@ -2135,6 +2145,14 @@ function openEditor(i, rowEl, force){
       save("extras", extras);
       render();
     };
+    const setD = s => {
+      if (!extras[xj]) return;
+      extras[xj].a = s * Math.abs(extras[xj].a);
+      save("extras", extras);
+      render();
+    };
+    document.getElementById("xDIn").onclick = () => setD(1);
+    document.getElementById("xDOut").onclick = () => setD(-1);
     document.getElementById("xWMe").onclick = () => setX(null);
     document.getElementById("xWJt").onclick = () => setX("j");
     document.getElementById("xWTh").onclick = () => setX("a");
