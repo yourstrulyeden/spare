@@ -145,6 +145,8 @@
   </div>
   <div class="row big"><span class="k">Your spare this month</span><span class="v" id="herSpare"></span></div>
   <div class="row big"><span class="k"><span id="partnerName2"></span>'s spare</span><span class="v" id="hisSpare"></span></div>
+  <div class="row" id="foodRow" style="display:none"><span class="k">Food left this week<br><small style="opacity:.6" id="foodWeek"></small></span><span class="v" id="foodLeft"></span></div>
+  <div class="row" id="hhRow" style="display:none"><span class="k">Household left<br><small style="opacity:.6" id="hhWeek"></small></span><span class="v" id="hhLeft"></span></div>
   <div class="row"><span class="k">Bills to split<br><small style="opacity:.6">your share of the rent only</small></span><span class="v" id="bills"></span></div>
   <div class="row"><span class="k">Actually leaving the account<br><small style="opacity:.6">the whole rent, not just your share</small></span><span class="v" id="toGo"></span></div>
   <div class="row"><span class="k">Still to come in</span><span class="v pos" id="toCome"></span></div>
@@ -344,6 +346,7 @@ function buildModel(R, todayISO){
           const ev1 = {d: s, a: sign * it.a, n: it.n};
           // WHOSE ALONE. Only present on a bill one of them pays for alone.
           if (it.w) ev1.w = it.w;
+          if (it.h) ev1.h = 1;
           out.push(ev1);
         }
       });
@@ -1040,6 +1043,7 @@ function eventsNow(){
             // payment, and never on income.
             by: (ed.by && e.n !== "Rent" && e.a < 0) ? ed.by : null,
             w: (ed.by && e.n !== "Rent" && e.a < 0) ? ed.by : e.w,
+            h: e.h ? 1 : 0,
             orig: e.a};
   });
   // One-offs sit in the same list and count the same way. Only ones inside this
@@ -1049,8 +1053,75 @@ function eventsNow(){
                                      extra: true, orig: x.a,
                                      w: (x.w === "j" || x.w === "a") ? x.w : null}))
                      .filter(x => x.d >= D.cycleStart && x.d <= D.cycleEnd);
+  applyFoodShops(fromRules);
   return fromRules.concat(mine)
     .sort((a,b) => a.d < b.d ? -1 : a.d > b.d ? 1 : b.a - a.a);
+}
+
+// FOOD SHOPS [Eden, on Seph's rec, 2 Dec 2026]: "that doesnt tell me how much
+// left of [his] budget is left". A food shop is logged as one-offs tagged f:1,
+// one per person (his carry w:"a"). Each comes off THAT person's food row for
+// the week it belongs to, so the row always reads "what is left to spend" and
+// the one-off carries what was spent: row + shops = the week's budget, and a
+// shop that goes over leaves the row at nothing with the excess on the one-off.
+// A shop belongs to the NEAREST food day in this cycle (food days are a week
+// apart, so Sunday to Saturday around it is one food week). Matched on the
+// RULE's date, so moving the row does not move the shops off it.
+// THE HOUSEHOLD PART [Eden, 2 Dec 2026, who found the household row just as
+// confusing] works the same way against the joint household-shopping row,
+// except that row is a budget for the week it STARTS, so a shop belongs to the
+// latest one on or before its date. That row is found by the `h` flag its rule
+// carries, never by name: bill names are not allowed in this shell. Until a
+// rule carries `h`, the Household box stays hidden and nothing is matched.
+function foodOwner(x){
+  if (x.h) return "j";
+  if (x.n === "Food") return "e";
+  if (x.n === P + "'s Food") return "a";
+  return null;
+}
+function hasHousehold(){
+  // A setup from before the rules existed has no R at all: no household row.
+  return !!(R && R.bills && R.bills.some(function(b){ return !!b.h; }));
+}
+function nearestFood(occ, dIso, o){
+  let best = null, bestGap = Infinity;
+  const at = new Date(dIso + "T00:00:00Z");
+  if (o === "j") {
+    occ.forEach(function(x){ if (x.i.split("|")[0] <= dIso) best = x; });
+    return best || occ[0] || null;
+  }
+  occ.forEach(function(x){
+    const gap = Math.abs(new Date(x.i.split("|")[0] + "T00:00:00Z") - at);
+    if (gap < bestGap) { best = x; bestGap = gap; }
+  });
+  return best;
+}
+function applyFoodShops(list){
+  const occ = {e: [], a: [], j: []};
+  list.forEach(function(x){
+    const o = foodOwner(x);
+    if (o && x.orig < 0) occ[o].push(x);
+  });
+  occ.j.sort(function(p, q){ return p.i < q.i ? -1 : 1; });
+  if (!occ.e.length && !occ.a.length && !occ.j.length) return;
+  const logged = {};
+  extras.forEach(function(s){
+    if (!s || !s.f || !(s.a < 0)) return;
+    if (s.d < D.cycleStart || s.d > D.cycleEnd) return;
+    const o = s.w === "a" ? "a" : s.w === "j" ? "j" : "e";
+    const tgt = nearestFood(occ[o], s.d, o);
+    if (!tgt) return;
+    logged[tgt.i] = (logged[tgt.i] || 0) - s.a;
+  });
+  list.forEach(function(x){
+    if (!foodOwner(x) || !(x.orig < 0)) return;
+    const spent = Math.round((logged[x.i] || 0) * 100) / 100;
+    x.foodBudget = Math.abs(x.a);
+    x.foodSpent = spent;
+    if (!spent || x.skip) return;
+    x.a = -Math.round(Math.max(x.foodBudget - spent, 0) * 100) / 100;
+    x.foodShrunk = true;
+  });
 }
 
 // keepList: leave the #upcoming rows exactly as they are and update only the
@@ -1632,6 +1703,39 @@ function render(keepList){
     np.style.display = "";
   })();
   document.getElementById("hisSpare").textContent = gbp(hisNow + oneOffsHim);
+  // FOOD LEFT THIS WEEK: the food rows nearest today, which applyFoodShops has
+  // already shrunk by the shops logged against them.
+  (function(){
+    const fr = document.getElementById("foodRow");
+    if (!fr) return;
+    const pick = function(o){
+      return nearestFood(ev.filter(function(x){
+        return !x.extra && foodOwner(x) === o && x.orig < 0; })
+        .sort(function(p, q){ return p.i < q.i ? -1 : 1; }), t, o);
+    };
+    const me = pick("e"), him = pick("a"), hh = pick("j");
+    if (!me && !him) { fr.style.display = "none"; return; }
+    const say = function(x){
+      if (!x) return "-";
+      if (x.skip) return "none";
+      const over = Math.round((x.foodSpent - x.foodBudget) * 100) / 100;
+      return over > 0.005 ? "over by " + gbp(over) : gbp(-x.a);
+    };
+    document.getElementById("foodLeft").textContent =
+      "you " + say(me) + " · " + P + " " + say(him);
+    document.getElementById("foodWeek").textContent =
+      "for the shop on " + nice((me || him).i.split("|")[0]) + " · log a shop below";
+    fr.style.display = "";
+    const hr = document.getElementById("hhRow");
+    if (hr) {
+      hr.style.display = hh ? "" : "none";
+      if (hh) {
+        document.getElementById("hhLeft").textContent = say(hh);
+        document.getElementById("hhWeek").textContent =
+          "the week from " + nice(hh.i.split("|")[0]) + ", split by income";
+      }
+    }
+  })();
   document.getElementById("bills").textContent   = gbp(billsNow);
   document.getElementById("toGo").textContent    = gbp(-out);
   document.getElementById("toCome").textContent  = gbp(inn);
@@ -1938,6 +2042,29 @@ function render(keepList){
     + 'has already landed, update your balance at the top as well - recording '
     + 'it here is what makes it count as YOURS rather than disappearing into '
     + 'the month.</div>'
+    + '</div></div>'
+    + '<button id="foodBtn" style="width:100%;margin-top:8px;background:#1c1526;'
+    + 'border:1px dashed #4c2f6b;color:#c084fc;border-radius:12px;padding:12px;'
+    + 'font-size:14px">+ Food shop</button>'
+    + '<div id="foodForm" style="display:none;background:var(--card2);'
+    + 'border-radius:14px;padding:13px;margin-top:8px"><div class="ed">'
+    + '<div class="f"><span style="flex:2;align-self:center">Your bit</span>'
+    + '<input id="fHer" inputmode="decimal" placeholder="0.00" style="flex:1"></div>'
+    + '<div class="f" style="margin-top:7px"><span style="flex:2;align-self:center">'
+    + esc(P) + '\'s bit</span>'
+    + '<input id="fHis" inputmode="decimal" placeholder="0.00" style="flex:1"></div>'
+    + (hasHousehold()
+       ? '<div class="f" style="margin-top:7px"><span style="flex:2;align-self:center">'
+         + 'Household bit</span>'
+         + '<input id="fHh" inputmode="decimal" placeholder="0.00" style="flex:1"></div>'
+       : '')
+    + '<div class="f" style="margin-top:7px">'
+    + '<input id="fDate" type="date" style="flex:2">'
+    + '<button id="fAdd" style="flex:1;background:var(--pop);color:#17101f;'
+    + 'font-weight:700;border:0">Add</button></div>'
+    + '<div class="note" id="fMsg">Each bit comes off its own food row for that '
+    + 'week, so the rows show what is left. Split the delivery between your bit '
+    + 'and ' + esc(P) + '\'s.</div>'
     + '</div></div>';
   let dir = -1;
   const dIn = document.getElementById("dirIn"), dOut = document.getElementById("dirOut");
@@ -2011,6 +2138,44 @@ function render(keepList){
     // is still ahead the balance should NOT include it yet, so there is nothing
     // to suggest.
     if (dt2 <= t) suggestBalance(dir * Math.abs(amt), nm);
+    render();
+  };
+  document.getElementById("foodBtn").onclick = () => {
+    const f = document.getElementById("foodForm");
+    f.style.display = f.style.display === "none" ? "" : "none";
+    if (f.style.display === "") {
+      document.getElementById("fDate").value =
+        t < D.cycleStart ? D.cycleStart : t > D.cycleEnd ? D.cycleEnd : t;
+    }
+  };
+  document.getElementById("fAdd").onclick = () => {
+    const msg = document.getElementById("fMsg");
+    const parts = [["fHer", null], ["fHis", "a"], ["fHh", "j"]];
+    const got = [];
+    for (let k = 0; k < parts.length; k++) {
+      const box = document.getElementById(parts[k][0]);
+      if (!box) continue;
+      const r = readAmount(box.value, false);
+      if (r.msg) { msg.textContent = r.msg; return; }
+      if (r.v !== null && isFinite(r.v) && r.v > 0) got.push([r.v, parts[k][1]]);
+    }
+    if (!got.length) { msg.textContent = "Put at least one amount in."; return; }
+    const dt3 = document.getElementById("fDate").value;
+    if (!dt3) { msg.textContent = "Pick a date."; return; }
+    if (dt3 < D.cycleStart || dt3 > D.cycleEnd) {
+      msg.textContent = "That date is outside this month (" + nice(D.cycleStart)
+        + " to " + nice(D.cycleEnd) + ").";
+      return;
+    }
+    let tot = 0;
+    got.forEach(function(g){
+      const rec = {d: dt3, a: -Math.round(g[0] * 100) / 100, n: "Food shop", f: 1};
+      if (g[1]) rec.w = g[1];
+      extras.push(rec);
+      tot += g[0];
+    });
+    save("extras", extras);
+    if (dt3 <= t) suggestBalance(-Math.round(tot * 100) / 100, "Food shop");
     render();
   };
 
