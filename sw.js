@@ -1,4 +1,4 @@
-const CACHE = "spare-vd421b4631fbb";
+const CACHE = "spare-v26afa99388d2";
 const FILES = ["./", "./index.html", "./manifest.webmanifest",
                "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 

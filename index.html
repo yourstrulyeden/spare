@@ -2261,9 +2261,13 @@ function openEditor(i, rowEl, force){
   // 9 Oct 2026: "i cant edit the amount". Removing and retyping it would also
   // lose the link back to the bill it was moved from.
   if (String(i).charAt(0) === "x") {
-    if (openRow) { openRow.remove(); openRow = null; }
+    // TAP AGAIN TO CLOSE, like every other row [Eden, 2 Dec 2026: "when i click
+    // one-offs and click them again they dont fold back down like the others"].
+    // This branch never wrote whose box it was, so a second tap rebuilt it.
+    if (openRow) { const o = openRow; openRow.remove(); openRow = null; openKey = null;
+                   if (!force && o.dataset.for == i) return; }
     const b = document.createElement("div");
-    b.className = "ed";
+    b.className = "ed"; b.dataset.for = i;
     // Whose it is, changeable in place. Getting this wrong and having to delete
     // and re-type the whole thing is the sort of small friction that stops her
     // recording a one-off at all.
