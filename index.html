@@ -1475,7 +1475,18 @@ function render(keepList){
   // her to date one the day it actually happened - so one dated today has
   // almost always already left, and holding it would count it twice with no
   // way to say so.
-  const future = ev.filter(e => ((e.a < 0 && !e.extra) ? e.d >= anchor : e.d > anchor)
+  // A FOOD ROW'S UNSPENT MONEY IS STILL TO GO UNTIL ITS WEEK ENDS [Eden, 5 Dec
+  // 2026, "Now"]. Dated on its Wednesday, the row counted as gone the moment she
+  // typed a balance on the Thursday - but the shop it pays for happens any day
+  // that week, so his unspent 27.92 sat in her balance reading as HER spare,
+  // and vanished when the Saturday shop was logged. Now what is left on a food
+  // row (after logged shops) counts as still to leave until that week's
+  // Saturday, unless she has ticked it Gone out. Never too high; at worst low
+  // until the tick, the same rule as a bill due on the balance day.
+  const foodWeekOpen = e => !!foodOwner(e) && e.a < 0 && !e.extra && !e.skip
+      && ymd(addDays(new Date(e.i.split("|")[0] + "T00:00:00Z"), e.h ? 6 : 3)) >= anchor;
+  const future = ev.filter(e => ((e.a < 0 && !e.extra) ? (e.d >= anchor || foodWeekOpen(e))
+                                                        : e.d > anchor)
                                 && !e.goneOut && e.d <= D.cycleEnd);
 
   const out = future.reduce((s,e)=> e.a<0 ? s-e.a : s, 0);
