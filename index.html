@@ -527,9 +527,9 @@ function installed(){
       const wide = what === "income";
       const got = (chunk ? chunk.split(";") : []).map(r => {
         const p = r.split(",");
-        if (p.length < 4 || p.length > (wide ? 5 : 8)) {
+        if (p.length < 4 || p.length > (wide ? 5 : 9)) {
           throw new Error("a " + what + " line has " + p.length
-                        + " fields, not 4 to " + (wide ? 5 : 8) + ".");
+                        + " fields, not 4 to " + (wide ? 5 : 9) + ".");
         }
         if (!isFinite(+p[1])) throw new Error("a " + what + " amount is not a number.");
         const row = {n: p[0].split("_").join(" "), a: +p[1], e: p[2], o: p[3]};
@@ -556,8 +556,12 @@ function installed(){
           row.w = p[6];
         }
         // A BILL's 8th field is the first date it occurs, inclusive.
-        if (!wide && p.length === 8 && /^\d{4}-\d{2}-\d{2}$/.test(p[7])) {
+        if (!wide && p.length >= 8 && /^\d{4}-\d{2}-\d{2}$/.test(p[7])) {
           row.s = p[7];
+        }
+        // A BILL's 9th field is "1" on the household-shopping row (see foodOwner).
+        if (!wide && p.length === 9 && p[8] === "1") {
+          row.h = 1;
         }
         return row;
       });
