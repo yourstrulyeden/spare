@@ -1,4 +1,4 @@
-const CACHE = "spare-v53fb6f6f81e8";
+const CACHE = "spare-v240078a7a1a4";
 const FILES = ["./", "./index.html", "./manifest.webmanifest",
                "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => {

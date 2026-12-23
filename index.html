@@ -83,7 +83,7 @@
   .hero .n.neg{background:none;-webkit-text-fill-color:currentColor;color:var(--text)}
   .hero .sub{font-size:16.5px;line-height:1.4;max-width:300px;margin:4px auto 0;text-wrap:balance}
   .hero .s{font-size:15.5px;line-height:1.45;color:var(--dim);margin-top:10px;text-wrap:balance}
-  .hero .s.warnc{color:var(--text)}
+  .hero .s.warnc{color:var(--text)} #safeNext{margin-top:6px} #safeNext b{color:var(--text)}
   .hero .s .btn{margin-top:10px}
   .hero:has(#bal:focus) .sub,.hero:has(#bal:focus) .s,.hero:has(#bal:focus) .pace{opacity:.35}
   .hero:has(#bal:focus) .n.neg{color:var(--pop)}
@@ -154,6 +154,7 @@
   .row.gone .ic,.row.skip .ic{opacity:.6}
   .row.stay.gone .nm,.row.stay.gone .v{color:var(--dim)}
   .row.flash{animation:flash 2.2s ease-out}
+  .row.nx{cursor:default} .row.nx .btn{padding:6px 0;display:block}
   .up.hidelater .later,.up.hidegone .row.gone:not(.stay),.up.hideoff .row.skip:not(.stay){display:none}
   .endline{display:grid;grid-template-columns:36px 42px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:66px;padding:10px 0 4px;
        border-top:1px solid var(--line);margin-top:2px}
@@ -249,6 +250,7 @@
   <div class="l" id="safeLabel">Safe to spend</div>
   <div class="n" id="safe">&mdash;</div>
   <div class="sub" id="safeSub"></div>
+  <div class="s" id="safeNext" style="display:none"></div>
   <div class="s" id="safeNote"></div>
   <div class="pace" id="paceBox">
     <div class="bar"><i id="barFill"></i></div>
@@ -720,9 +722,10 @@ const isShop = e => !!(e.extra && (e.f || (extras[+String(e.i).slice(1)] || {}).
 const niceY = d => nice(d) + (d.slice(0, 4) !== D.cycleEnd.slice(0, 4) ? " " + d.slice(0, 4) : "");
 const nextPayday = () => ymd(addDays(new Date(D.cycleEnd + "T00:00:00Z"), 1));
 function icOf(e){
-  if (e.extra) return isShop(e) && e.w === "j" ? "\u{1F9FB}" : picFor(e.n);
+  if (e.extra) return isShop(e) && e.w === "j" ? "\u{1F9FB}" : ownPic(e.n);
   return (R && R.pics && R.pics[e.n]) || (e.a > 0 || e.orig > 0 ? "\u{1F4B0}" : "\u{1F9FE}");
 }
+const ownPic = n => (R && R.pics && R.pics[String(n).replace(/ \(moved from [^)]*\)$/, "")]) || picFor(n);
 function shown(e){
   if (e.h) return "Household";
   const hh = (R && R.bills || []).filter(function(b){ return b.h; })[0];
@@ -775,7 +778,7 @@ const load = k => { try { return JSON.parse(localStorage.getItem(K+":"+k)) } cat
 const save = (k,v) => localStorage.setItem(K+":"+k, JSON.stringify(v));
 let edits = load("edits") || {};
 let extras = load("extras") || [];
-const movedHere = x => !!x.carried && x.a < 0;
+const movedHere = x => !!(x.carried || x.bill) && x.a < 0;
 const goneByDate = (x, on) => movedHere(x) ? x.d < on : x.d <= on;
 function sentLog(){ const l = load("sentLog"); return Array.isArray(l) ? l : []; }
 function saveSentLog(l){
@@ -890,6 +893,18 @@ try { rematchEdits(); } catch (e) {}
 let openRow = null;
 let openKey = null;
 function editKey(e){ return e.d + "|" + e.n; }
+const ruleOf = e => (R && R.bills || []).concat(R && R.income || []).filter(function(b){ return b.n === e.n; })[0] || {};
+const often = e => { const k = String(ruleOf(e).e || "m"); return k === "w" || k.charAt(0) === "c" ? "every week" : k === "f" ? "every fortnight" : k.charAt(0) === "m" ? "every month" : "every time"; };
+const asksEver = e => { const x = edits[editKey(e)]; return !!x && x.amount != null && x.amount !== Math.abs(e.a) && !x.skip; };
+function everDone(){
+  D.events.forEach(function(e){
+    const k = editKey(e), x = edits[k];
+    if (!x || !x.ever || x.amount !== Math.abs(e.a)) return;
+    delete x.ever; delete x.amount;
+    if (emptyEdit(x)) delete edits[k];
+  });
+  try { save("edits", edits); } catch (err) {}
+}
 function emptyEdit(x){
   return !x || (!x.skip && !x.gone && x.amount == null && !x.date && !x.by);
 }
@@ -902,7 +917,7 @@ function eventsNow(){
                   ? (e.a < 0 ? -Math.abs(ed.amount) : Math.abs(ed.amount))
                   : e.a),
             n: e.n, skip: !!ed.skip, edited: ed.amount!=null, moved: !!ed.date,
-            goneOut: !!ed.gone,
+            goneOut: !!ed.gone, ever: ed.amount != null && ed.ever ? 1 : 0,
             by: (ed.by && e.n !== "Rent" && e.a < 0) ? ed.by : null,
             w: (ed.by && e.n !== "Rent" && e.a < 0) ? ed.by : e.w,
             h: e.h ? 1 : 0,
@@ -1211,7 +1226,7 @@ function fromOldTicks(){
   });
   keepTaken(took);
 }
-function catchUp(){ try { fromOldPage(); fromOldTicks(); askBalance(); } catch (e) {} }
+function catchUp(){ try { everDone(); fromOldPage(); fromOldTicks(); askBalance(); } catch (e) {} }
 function prevCycleStart(){
   const p = D.cycleStart.split("-");
   let y = +p[0], m = +p[1] - 1;
@@ -1327,7 +1342,7 @@ function renderSuggestion(){
 let lastShare = 0;
 let lastOwed = 0;
 let askOpen = false;
-let whyOpen = false, hisOpen = false, showLater = false, showGone = false, showOff = false, flash = null;
+let whyOpen = false, hisOpen = false, showLater = false, showGone = false, showOff = false, showNext = false, flash = null;
 let lastHer = null, lastHis = null;
 let lastStep = null;
 const keysThat = function(test){
@@ -1335,7 +1350,7 @@ const keysThat = function(test){
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && test(k)) out.push(k); }
   return out;
 };
-const thisMonth = k => k.indexOf(K + ":") === 0;
+const thisMonth = k => k.indexOf(K + ":") === 0 || k === nextKey();
 function remember(what, which){
   const was = {};
   try { keysThat(which || thisMonth).forEach(function(k){ was[k] = localStorage.getItem(k); }); } catch (e) { lastStep = null; return; }
@@ -1389,12 +1404,25 @@ function renderUndo(){
 function nextCycleEnd(){
   return ymd(currentCycle(addDays(new Date(D.cycleEnd + "T00:00:00Z"), 1))[1]);
 }
+function nextKey(){ return "spare:" + nextPayday() + ":extras"; }
+function nextOnes(){ try { const l = JSON.parse(localStorage.getItem(nextKey())); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+function keepNext(l){ if (l.length) localStorage.setItem(nextKey(), JSON.stringify(l)); else localStorage.removeItem(nextKey()); }
+const isNext = d => d > D.cycleEnd && d <= nextCycleEnd();
+function waitTillNext(j, d, what){
+  const x = extras[j], rec = Object.assign({}, x, {d: d});
+  if (!x) return;
+  remember(what + " moved to " + (d === nextPayday() ? "payday, " : "") + nice(d) + ". It's come out of this month, and it's waiting in next month's.");
+  if (movedHere(x)) rec.bill = 1;
+  delete rec.g; delete rec.carried;
+  dropOne(j);
+  keepNext(nextOnes().concat(rec));
+  showNext = true;
+  askBalance(null, oneOffSays(x));
+  closeEditor(); render();
+}
 function reconcileCarried(){
   try {
-    const NKX = "spare:" + ymd(addDays(new Date(D.cycleEnd + "T00:00:00Z"), 1)) + ":extras";
-    let nx = [];
-    try { nx = JSON.parse(localStorage.getItem(NKX)) || []; } catch (e) { nx = []; }
-    if (!Array.isArray(nx)) nx = [];
+    const NKX = nextKey(), nx = nextOnes();
     const nextEnd = nextCycleEnd();
     const want = [];
     D.events.forEach(function(e){
@@ -1746,7 +1774,7 @@ function render(keepList){
   if (bal === null || isNaN(bal)) {
     $("safeLabel").textContent = "Safe to spend";
     el.textContent = "—"; el.className = "n";
-    $("safeSub").style.display = "none";
+    $("safeSub").style.display = "none"; $("safeNext").style.display = "none";
     note.textContent = balRead.msg || "Type your balance in and I'll work it out.";
     note.className = balRead.msg ? "s warnc" : "s";
     note.style.display = ""; note.style.visibility = "";
@@ -1766,8 +1794,12 @@ function render(keepList){
     }
     const safe = Math.min(has, low) - owedPartner;
     try { save("leftover", pennies(lowest(bal, future) - owedPartner)); } catch (e) {}
-    const tillPay = lowOn >= ymd(addDays(new Date(D.cycleEnd + "T00:00:00Z"), -3)) || !(low < has);
     const lands = route.filter(function(e){ return e.a > 0 && e.d >= lowOn; })[0];
+    const inn1 = route.filter(e => e.a > 0 && !e.extra && !(e.i in asks.on))[0];
+    let then = null;
+    if (inn1) { const at = route.indexOf(inn1), upTo = route.slice(0, at + 1).reduce((t2, e) => t2 + e.a, has); then = pennies(lowest(upTo, route.slice(at + 1)) - owedPartner); }
+    const more = then !== null && then > 0.005 && then > safe + 0.005;
+    const tillPay = !more && (lowOn >= ymd(addDays(new Date(D.cycleEnd + "T00:00:00Z"), -3)) || !(low < has));
     const without = Object.keys(asks.on).filter(function(k){ return !lowSaid.some(function(e){ return e.i === k; }); }).map(function(k){ return asks.on[k]; });
     const live = document.activeElement === $("bal") && Date.now() - balTyped < 1400, typing = safe < 0 && live;
     $("safeLabel").textContent = safe < 0 && !typing ? "You're short by" : "Safe to spend";
@@ -1783,6 +1815,8 @@ function render(keepList){
       : tillPay ? "after every bill and all the food money, until payday"
       : lands ? "after every bill and all the food money" + (lands.i in asks.on ? "" : ", until " + shown(lands) + " lands on " + wday(lands.d) + " " + nice(lands.d))
       : "until " + wlong(lowOn) + " " + long(lowOn) + ", the day your account gets lowest";
+    $("safeNext").style.display = more && !typing ? "" : "none";
+    $("safeNext").innerHTML = more ? "<b>" + gbp(then) + "</b> once " + esc(shown(inn1)) + "'s in, " + wday(inn1.d) + " " + nice(inn1.d) : "";
     const say = [];
     let warn = false;
     if (without.length) say.push("That's without " + esc(listOf(without)) + ", until you've answered.");
@@ -1922,7 +1956,7 @@ function render(keepList){
     if (e.extra && !isShop(e)) bits.push(e.w === "j" ? "one-off, split" : e.w === "a" ? "one-off, all " + P + "'s" : "one-off");
     if (e.by) bits.push(e.by === "e" ? "all yours" : "all " + P + "'s");
     if (e.moved && !away(e)) bits.push("moved from " + nice(String(e.i).split("|")[0]));
-    if (e.edited && !e.skip) bits.push("usually " + gbp(Math.abs(e.orig)));
+    if (e.edited && !e.skip) bits.push(e.ever ? often(e) + " now, was " + gbp(Math.abs(e.orig)) : "usually " + gbp(Math.abs(e.orig)));
     if (e.goneOut && !e.skip && (up || !bits.length)) bits.push(e.a > 0 ? "landed \u2713" : "gone out \u2713");
     if (e.notYet && !due) bits.push(e.a > 0 ? "not landed yet" : "not out yet");
     const r = document.createElement("div");
@@ -1984,6 +2018,40 @@ function render(keepList){
   if (off.length) {
     fold("foldOff", "Not happening", off.length, showOff, () => { showOff = !showOff; stay = {}; });
     off.forEach(function(e){ put(e, "skip"); });
+  }
+  reconcileCarried();
+  const wait = nextOnes().map(function(x, k){ return {x: x, k: k}; }).sort((p, q) => p.x.d < q.x.d ? -1 : p.x.d > q.x.d ? 1 : 0);
+  if (wait.length) {
+    fold("foldNext", "Next month", wait.length, showNext, () => { showNext = !showNext; });
+    if (showNext) {
+      const all = pennies(wait.reduce((t, w) => t - w.x.a, 0));
+      if (all > 0.005) words(gbp(all) + " spoken for already. None of it's counted yet.", " sofar");
+      wait.forEach(function(w){
+        const x = w.x, r = document.createElement("div"), sub = x.w === "j" ? "split" : x.w === "a" ? "all " + P + "'s" : "";
+        r.className = "row nx";
+        r.innerHTML = '<span class="d">' + (day === x.d ? "" : "<b>" + dnum(x.d) + "</b>" + wday(x.d) + (mon3(x.d) === mon3(t) ? "" : "<br>" + mon3(x.d))) + "</span>"
+          + '<span class="ic" aria-hidden="true">' + ownPic(x.n) + '</span><span class="k"><span class="nm">' + esc(shown({n: x.n})) + "</span>" + (sub ? "<small>" + esc(sub) + "</small>" : "")
+          + '<button class="btn link">' + (x.carried ? "Bring it back" : "Take it out") + '</button></span><span class="v' + (x.a > 0 ? " pos" : "") + '">' + (x.a > 0 ? "+" : "") + gbp(Math.abs(x.a)) + "</span>";
+        day = x.d;
+        r.querySelector("button").onclick = function(){
+          if (x.carried) {
+            const was = D.events.filter(function(y){ return editKey(y) === x.carried; })[0], ed = edits[x.carried];
+            if (!was || !ed) return;
+            const before = saidGone(rowNow(x.carried));
+            remember(shown(was) + " is back on " + nice(was.d));
+            delete ed.date;
+            if (emptyEdit(ed)) delete edits[x.carried];
+            recheck(x.carried, shown(was), before);
+            flash = x.carried;
+          } else {
+            remember("Took " + x.n + " out of next month");
+            keepNext(nextOnes().filter(function(y, k){ return k !== w.k; }));
+          }
+          closeEditor(); render();
+        };
+        box.appendChild(r);
+      });
+    }
   }
   const rowOf = k => Array.prototype.filter.call(box.children,
                   function(c){ return c.dataset && c.dataset.key === k && /(^| )row( |$)/.test(c.className); })[0];
@@ -2164,13 +2232,17 @@ function buildForms(){
     if (!dt2) return no("Pick a date.");
     if (dt2 < D.cycleStart) return no("That is before payday, so it belongs to the month that's finished. This one started on "
                                       + nice(D.cycleStart) + ".");
-    if (dt2 > D.cycleEnd) return no("Not added: " + nice(dt2) + " is next month. You can add it from " + nice(nextPayday()) + ".");
-    remember("Added " + nm);
+    if (dt2 > nextCycleEnd()) return no("Not added: " + niceY(dt2) + " is after next month. Put it in nearer the time.");
+    const later = isNext(dt2);
+    remember(later ? "Added " + nm + " to next month. It'll be here on " + nice(nextPayday()) + "." : "Added " + nm);
     const rec = {d: dt2, a: dir * Math.abs(amt), n: nm};
     if (who) rec.w = who;
-    extras.push(rec);
-    save("extras", extras);
-    askAboutOneOff(rec, "x" + (extras.length - 1));
+    if (later) { keepNext(nextOnes().concat(rec)); showNext = true; }
+    else {
+      extras.push(rec);
+      save("extras", extras);
+      askAboutOneOff(rec, "x" + (extras.length - 1));
+    }
     $("xName").value = ""; $("xAmt").value = ""; $("xAmtLeft").textContent = ""; $("xDate").value = ""; keepDraft("add");
     $("xMsg").textContent = withP(ADD_SAYS); $("xMsg").className = "note";
     setDir(-1); setWho(null); openAdd(false);
@@ -2231,7 +2303,7 @@ function buildForms(){
   const a = draft("add"), f = draft("food");
   if (a.n || a.a) { $("xName").value = a.n || ""; $("xAmt").value = a.a || ""; const r = readSum(a.a); $("xAmtLeft").textContent = r.sum ? gbp(r.v) : "";
     setDir(a.inn ? 1 : -1); setWho(a.w || null);
-    if (a.d >= D.cycleStart && a.d <= D.cycleEnd) $("xDate").value = a.d;
+    if (a.d >= D.cycleStart && a.d <= nextCycleEnd()) $("xDate").value = a.d;
     openAdd(true); }
   if (f.her || f.his || f.hh) {
     $("fHer").value = f.her || ""; $("fHis").value = f.his || ""; if ($("fHh")) $("fHh").value = f.hh || "";
@@ -2296,13 +2368,16 @@ function tickGone(i){
   if (nowGone) stay[i] = 1; else flash = i;
   closeEditor(); render();
 }
-function removeExtra(i){
-  const j = parseInt(String(i).slice(1), 10), x = extras[j] || {};
-  remember("Removed " + (x.n ? shown({extra: true, f: x.f, w: x.w, n: x.n}) : "it"));
+function dropOne(j){
   stay = {};
   takeOut(j);
   extras.splice(j, 1);
   save("extras", extras);
+}
+function removeExtra(i){
+  const j = parseInt(String(i).slice(1), 10), x = extras[j] || {};
+  remember("Removed " + (x.n ? shown({extra: true, f: x.f, w: x.w, n: x.n}) : "it"));
+  dropOne(j);
   askBalance(null, x.n);
   closeEditor();
   render();
@@ -2339,6 +2414,7 @@ function openEditor(i, rowEl, force){
       + (isGone && x.g !== 1
          ? '<div class="note" id="xGuess">Counted as ' + (isIn ? "landed" : "gone out")
            + " because of its date. Tap if it hasn't yet.</div>" : "")
+      + (isGone || isIn || x.f ? "" : '<button id="xPay" class="btn wide">Move it to payday <small>' + wday(nextPayday()) + " " + nice(nextPayday()) + "</small></button>")
       + box("xeAmt", "What it came to", money(Math.abs(x.a).toFixed(2)))
       + '<div class="note bad" id="xeMsg"></div>'
       + '<div class="seg"><button id="xDOut" class="' + (isIn ? "" : "on") + '">Money out</button>'
@@ -2377,9 +2453,12 @@ function openEditor(i, rowEl, force){
     };
     $("xeDate").onchange = ev2 => {
       const v = ev2.target.value;
-      if (!v || v === x.d) return;
+      if (!v) return;
+      if (v === x.d) { if (ev2.target.onblur) whenShut(ev2.target, () => { flash = i; tidy(); }); return; }
+      if (isNext(v) && !x.f) { whenShut(ev2.target, () => waitTillNext(xj, v, called)); return; }
       if (v < D.cycleStart || v > D.cycleEnd) {
-        $("xeMsg").textContent = "That's outside this month (" + nice(D.cycleStart) + " to " + nice(D.cycleEnd) + ").";
+        $("xeMsg").textContent = v > D.cycleEnd && !x.f ? "That's after next month. Put it in nearer the time."
+          : "That's outside this month (" + nice(D.cycleStart) + " to " + nice(D.cycleEnd) + ").";
         ev2.target.value = x.d;
         return;
       }
@@ -2397,6 +2476,7 @@ function openEditor(i, rowEl, force){
     $("xWMe").onclick = () => now(called + " is just yours", y => { delete y.w; });
     $("xWJt").onclick = () => now(called + " is split", y => { y.w = "j"; });
     $("xWTh").onclick = () => now(called + " is just " + P + "'s", y => { y.w = "a"; });
+    if ($("xPay")) $("xPay").onclick = () => waitTillNext(xj, nextPayday(), called);
     $("xDel").onclick = () => removeExtra(i);
     $("xClose").onclick = closeEditor;
     return;
@@ -2420,6 +2500,9 @@ function openEditor(i, rowEl, force){
     + ((e.a < 0 && ed.amount != null && !ed.gone && !ed.skip && (ed.date || e.d) <= today())
        ? '<div id="eAskRow"><button id="eAsk" class="btn go wide">Gone out too? Tap if it has</button></div>' : "")
     + box("eAmt", "What it came to", money(Math.abs(e.a).toFixed(2)), ed.amount != null ? String(ed.amount) : "")
+    + '<div id="eEver"' + (asksEver(e) ? "" : ' style="display:none"') + '><div class="seg" role="group"><button id="eOnce" class="' + (ed.ever ? "" : "on") + '">Just this time</button>'
+    + '<button id="eEvery" class="' + (ed.ever ? "on" : "") + '">' + often(e).replace("e", "E") + "</button></div>"
+    + (ed.ever ? '<div class="note" style="margin-top:8px">Send me your changes and I\'ll change the bill for good.</div>' : "") + "</div>"
     + box("eDate", "Which day?", 'type="date"', ed.date || e.d)
     + '<div class="note bad" id="eMsg"></div>'
     + (joint ? '<div class="note">Whose is it, this time?</div><div class="seg" role="group"><button id="eByN" class="' + (ed.by ? "" : "on") + '">Split</button>'
@@ -2450,6 +2533,8 @@ function openEditor(i, rowEl, force){
     change(name + (ed.skip ? " is happening after all" : " didn't happen"), x => { x.skip = !x.skip; });
   };
   $("eReset").onclick = () => { remember(name + " is back how it was"); delete edits[i]; askBalance(null, e.n); closeEditor(); render(); };
+  $("eOnce").onclick = () => { if (edits[i] && edits[i].ever) change(name + " is " + gbp(edits[i].amount) + " just this time", x => { delete x.ever; }, true); };
+  $("eEvery").onclick = () => { if (asksEver(e) && !edits[i].ever) change(name + " is " + gbp(edits[i].amount) + " " + often(e) + " now. Send me your changes and I'll put it in for good.", x => { x.ever = 1; }, true); };
   if (joint) {
     const by = who => change(name + (!who || ed.by === who ? " is split" : who === "e" ? " is all yours" : " is all " + P + "'s"),
                              x => { if (!who || x.by === who) delete x.by; else x.by = who; }, true);
@@ -2469,12 +2554,14 @@ function openEditor(i, rowEl, force){
     say(got.msg);
     refused = !!got.msg;
     if (emptyEdit(edits[i])) delete edits[i];
+    $("eEver").style.display = asksEver(e) ? "" : "none";
     $("eReset").style.visibility = edits[i] ? "" : "hidden";
     render(true);
   };
   $("eAmt").onchange = ev2 => {
     if (refused) return;
     ev2.target.dataset.was = ev2.target.value;
+    if (edits[i] && !asksEver(e)) delete edits[i].ever;
     askBalance();
     soon(render);
   };
@@ -2547,8 +2634,8 @@ function changeItems(){
       short.push(e.by === "e" ? "all yours" : "all " + P + "'s");
     }
     if (e.edited) {
-      long.push("was " + gbp(Math.abs(e.orig)) + ", actually " + gbp(cameTo(e)));
-      short.push(gbp(cameTo(e)) + " instead of " + gbp(Math.abs(e.orig)));
+      long.push("was " + gbp(Math.abs(e.orig)) + ", actually " + gbp(cameTo(e)) + (e.ever ? ", " + often(e) + " from now on" : ""));
+      short.push(gbp(cameTo(e)) + " instead of " + gbp(Math.abs(e.orig)) + (e.ever ? ", " + often(e) : ""));
     }
     if (e.moved) {
       long.push("moved from " + nice(was) + " to " + nice(e.d));
@@ -2582,6 +2669,11 @@ function changeText(){
   }
   if (ticks.length) {
     out += "\n\nTicked off as already gone out:\n" + ticks.join("\n");
+  }
+  const ahead = nextOnes().filter(function(x){ return !x.carried; });
+  if (ahead.length) {
+    out += "\n\nWaiting for next month:\n" + ahead.map(function(x){
+      return "- " + x.n + " (" + nice(x.d) + "): money " + (x.a > 0 ? "in " : "out ") + gbp(Math.abs(x.a)) + ", " + (x.w === "a" ? P + "'s" : x.w === "j" ? "shared" : "mine"); }).join("\n");
   }
   if (it.lost.length) {
     out += "\n\nThese stopped matching anything, so they are NOT being "
@@ -2997,7 +3089,7 @@ async function refreshRules(){
   try { old = JSON.parse(before); } catch (e) {}
   R = incoming;
   D = buildModel(R, today());
-  try { rematchEdits(); } catch (e) {}
+  try { rematchEdits(); everDone(); } catch (e) {}
   if (wasEmpty) { location.reload(); return "reloaded"; }
   try { askBalance(); } catch (e) {}
   render();
