@@ -128,6 +128,9 @@
   #partnerNote{margin-top:2px}
   .lab{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:10px}
   .lab small{display:block}
+  .sum{position:relative;display:block;min-width:0} .sum .box{padding-left:44px;text-overflow:ellipsis}
+  .plus{position:absolute;left:2px;top:2px;bottom:2px;width:44px;border:0;border-radius:14px;background:none;color:var(--pop);font-size:23px;font-weight:700;line-height:1;padding:0}
+  .plus:active{background:var(--tile)}
   .form{display:grid;gap:10px;margin-bottom:18px}
   .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:var(--well);border:1.5px solid var(--edge);border-radius:16px;padding:3px}
   .seg button{border:0;background:none;border-radius:12px;min-height:44px;padding:8px 4px;font-size:15.5px;font-weight:600;color:var(--dim)}
@@ -217,7 +220,8 @@
   .looks i{display:block;width:38px;height:38px;margin:0 auto 6px;border-radius:50%;border:2px solid var(--edge)}
   .looks button.on{color:var(--text);font-weight:700} .looks button.on i{outline:3px solid var(--pop);outline-offset:2px}
   .foot{text-align:center;color:var(--dim);font-size:14.5px;margin-top:16px;line-height:1.5}
-  .foot .btn{text-align:center}
+  .foot .btn{text-align:center} #copySays{max-width:300px;margin:-6px auto 6px;text-wrap:balance}
+  .pick{position:relative;overflow:hidden;text-align:center} .pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
   [data-look=quiet] .row .ic,[data-look=quiet] .endline .ic,[data-look=quiet] #hello,[data-look=quiet] .full #moon{filter:none}
   [data-look=quiet] .row .ic,[data-look=quiet] .endline .ic,[data-look=quiet] #hello{display:none}
   [data-look=quiet] .row{grid-template-columns:36px minmax(0,1fr) auto}
@@ -642,6 +646,10 @@ if (!D) {
   document.getElementById("goBtn").addEventListener("click", () => {
     const raw = (field.value || "").trim();
     if (!raw) { msg.textContent = "Nothing in the box yet."; return; }
+    if (squashed(raw).indexOf("SPARE-COPY") >= 0) {
+      msg.textContent = "That's your spare copy, and it goes in second. Put the setup code in here first, then the copy goes in at the very bottom of the app.";
+      return;
+    }
     const kraw = raw.indexOf("#k=") >= 0 ? raw.slice(raw.indexOf("#k=") + 3) : raw;
     if (/^[A-Za-z0-9_-]{42,44}$/.test(kraw)) {
       localStorage.setItem("spare:pendingkey", kraw);
@@ -767,6 +775,8 @@ const load = k => { try { return JSON.parse(localStorage.getItem(K+":"+k)) } cat
 const save = (k,v) => localStorage.setItem(K+":"+k, JSON.stringify(v));
 let edits = load("edits") || {};
 let extras = load("extras") || [];
+const movedHere = x => !!x.carried && x.a < 0;
+const goneByDate = (x, on) => movedHere(x) ? x.d < on : x.d <= on;
 function sentLog(){ const l = load("sentLog"); return Array.isArray(l) ? l : []; }
 function saveSentLog(l){
   save("sentLog", l);
@@ -901,7 +911,7 @@ function eventsNow(){
   const mine = extras.map((x,j) => ({i: "x"+j, d: x.d, a: x.a, n: x.n,
                                      skip: false, edited: false, moved: false,
                                      extra: true, orig: x.a,
-                                     goneOut: x.g === 1, notYet: x.g === 0,
+                                     goneOut: x.g === 1, notYet: x.g === 0, bill: movedHere(x) ? 1 : 0,
                                      w: (x.w === "j" || x.w === "a") ? x.w : null}))
                      .filter(x => x.d >= D.cycleStart && x.d <= D.cycleEnd);
   applyFoodShops(fromRules);
@@ -999,6 +1009,29 @@ function readAmount(txt, allowNegative){
   if (!isFinite(v)) return {v: null, msg: "Numbers only."};
   return {v: v, msg: ""};
 }
+function readSum(txt){
+  const parts = String(txt == null ? "" : txt).split("+").map(function(p){ return p.trim(); });
+  if (parts.length < 2) return readAmount(txt, false);
+  let sum = 0, n = 0;
+  for (const p of parts) {
+    const r = readAmount(p, false);
+    if (r.msg) return {v: null, msg: r.msg};
+    if (r.v !== null) { sum += r.v; n++; }
+  }
+  return {v: n ? pennies(sum) : null, msg: "", sum: n > 1};
+}
+const summed = (id, input) => '<span class="sum"><button type="button" class="plus" data-for="' + id + '" aria-label="Plus another price">+</button>' + input + "</span>";
+function wirePlus(root){
+  root.querySelectorAll(".plus").forEach(function(b){
+    b.onmousedown = function(ev){ ev.preventDefault(); };
+    b.onclick = function(){
+      const n = $(b.dataset.for), v = String(n.value || "").trim();
+      if (v && !/\+$/.test(v)) { n.value = v + "+"; if (n.oninput) n.oninput({target: n}); }
+      n.focus();
+      try { n.setSelectionRange(n.value.length, n.value.length); } catch (e) {}
+    };
+  });
+}
 const readOn = () => { const on = load("balOn"); return typeof on === "string" && on ? on : today(); };
 const drop = l => l.forEach(function(k){ localStorage.removeItem(K + ":" + k); });
 const tookNow = () => (load("takenBal") === load("bal") && load("taken")) || {};
@@ -1026,7 +1059,7 @@ function gotAway(key, ev){
   }
   if (one) {
     const x = extras[+one[1]];
-    return x && (x.g === 1 || (x.g !== 0 && x.d <= readOn())) ? x.a : 0;
+    return x && (x.g === 1 || (x.g !== 0 && goneByDate(x, readOn()))) ? x.a : 0;
   }
   const e = ev.filter(function(x){ return x.i === key; })[0];
   if (!e) return null;
@@ -1124,7 +1157,7 @@ function recheck(i, name, before){
   if (!before && saidGone(rowNow(i)) && wouldHold(i)) askBalance(i, name); else askBalance(null, name);
 }
 const oneOffSays = x => x.f ? "the food shop" : shown({n: x.n});
-function askAboutOneOff(x, key){ if (inQuestion(x.d)) askBalance(key, oneOffSays(x)); else askBalance(); }
+function askAboutOneOff(x, key){ if (inQuestion(x.d) && goneByDate(x, readOn())) askBalance(key, oneOffSays(x)); else askBalance(); }
 function sentAltogether(total){
   const took = tookNow(), name = P + "'s money", mine = {};
   partsOf(waitingOffer()).forEach(function(p){ if (/^sent\d+$/.test(p[0])) mine[p[0]] = 1; });
@@ -1174,10 +1207,11 @@ function fromOldTicks(){
   const took = tookNow();
   eventsNow().forEach(function(e){
     if (!e.goneOut || !e.a || isAsked(e.i)) return;
-    if (e.extra ? e.d > readOn() : saidGone(e) && wouldHold(e.i)) took[e.i] = [e.extra ? oneOffSays(extras[+e.i.slice(1)]) : shown(e), e.a];
+    if (e.extra ? !goneByDate(extras[+e.i.slice(1)], readOn()) : saidGone(e) && wouldHold(e.i)) took[e.i] = [e.extra ? oneOffSays(extras[+e.i.slice(1)]) : shown(e), e.a];
   });
   keepTaken(took);
 }
+function catchUp(){ try { fromOldPage(); fromOldTicks(); askBalance(); } catch (e) {} }
 function prevCycleStart(){
   const p = D.cycleStart.split("-");
   let y = +p[0], m = +p[1] - 1;
@@ -1210,7 +1244,7 @@ function newMonthEstimate(t){
     eventsNow().forEach(function(e){
       if (!e.a || e.notYet || e.d < D.cycleStart || e.d > D.cycleEnd || (e.d > t && !e.goneOut)) return;
       if (e.a > 0) inn += e.a;
-      else if (e.extra || e.goneOut || (e.d < t && !(foodOwner(e)
+      else if ((e.extra && !(e.bill && e.d === t)) || e.goneOut || (e.d < t && !(foodOwner(e)
                && ymd(addDays(new Date(e.i.split("|")[0] + "T00:00:00Z"), e.h ? 6 : 3)) >= t))) out -= e.a;
     });
     if (load("paidAmt") > 0) out += load("paidAmt");
@@ -1296,34 +1330,34 @@ let askOpen = false;
 let whyOpen = false, hisOpen = false, showLater = false, showGone = false, showOff = false, flash = null;
 let lastHer = null, lastHis = null;
 let lastStep = null;
-function remember(what){
+const keysThat = function(test){
+  const out = [];
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && test(k)) out.push(k); }
+  return out;
+};
+const thisMonth = k => k.indexOf(K + ":") === 0;
+function remember(what, which){
   const was = {};
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.indexOf(K + ":") === 0) was[k] = localStorage.getItem(k);
-    }
-  } catch (e) { lastStep = null; return; }
-  lastStep = {what: what, was: was, told: false, hid: false, asks: false, her: lastHer, his: lastHis};
+  try { keysThat(which || thisMonth).forEach(function(k){ was[k] = localStorage.getItem(k); }); } catch (e) { lastStep = null; return; }
+  lastStep = {what: what, was: was, which: which || thisMonth, told: false, hid: false, asks: false, her: lastHer, his: lastHis};
 }
 function undo(){
   if (!lastStep) return;
-  const was = lastStep.was;
+  const was = lastStep.was, which = lastStep.which;
   lastStep = null;
-  const now = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && k.indexOf(K + ":") === 0 && !(k in was)) now.push(k);
-  }
-  now.forEach(function(k){ localStorage.removeItem(k); });
+  keysThat(which).forEach(function(k){ if (!(k in was)) localStorage.removeItem(k); });
   Object.keys(was).forEach(function(k){ localStorage.setItem(k, was[k]); });
+  reread();
+  render();
+}
+function reread(){
   edits = load("edits") || {};
   extras = load("extras") || [];
   try { rematchEdits(); } catch (e) {}
   $("bal").value = load("bal") || "";
   $("paidPartner").checked = !!load("paid");
   closeEditor();
-  render();
+  wearLook();
 }
 function whatItDid(){
   if (!lastStep || typeof lastStep.her !== "number" || typeof lastStep.his !== "number") return "";
@@ -1432,7 +1466,7 @@ function hisReasons(ev, herShare, hisShare, housing){
 function toCome(anchor){
   const foodWeekOpen = e => !!foodOwner(e) && e.a < 0 && !e.extra && !e.skip
       && ymd(addDays(new Date(e.i.split("|")[0] + "T00:00:00Z"), e.h ? 6 : 3)) >= anchor;
-  return e => ((e.a < 0 && !e.extra) ? (e.d >= anchor || foodWeekOpen(e))
+  return e => ((e.a < 0 && (!e.extra || e.bill)) ? (e.d >= anchor || e.notYet || foodWeekOpen(e))
                                                         : (e.d > anchor || e.notYet))
                                 && !e.goneOut && e.d <= D.cycleEnd;
 }
@@ -1785,7 +1819,7 @@ function render(keepList){
       note.innerHTML = say.join("<br>");
       note.style.display = say.length ? "" : "none"; note.style.visibility = "";
     }
-    if ($("goStop")) $("goStop").onclick = function(){ flash = stop.i; render(); };
+    if ($("goStop")) $("goStop").onclick = function(){ closeEditor(); flash = openKey = stop.i; render(); };
     const bf = $("balFresh");
     if (bf) bf.onclick = function () { remember("That balance is from after you sent it"); save("balStale", false); render(); };
     $("whyHead").style.display = "";
@@ -1873,7 +1907,7 @@ function render(keepList){
     const cls = (k === "skip" ? " skip" : k === "gone" ? " gone" : "") + (where === "later" ? " later" : "")
               + (up && !live ? " stay" : "");
     const food = !e.extra && foodOwner(e);
-    const due = live && !food && !e.extra && e.d <= t;
+    const due = live && !food && (!e.extra || e.bill) && e.d <= t;
     const bits = [];
     if (k === "skip") bits.push(e.skip ? "didn't happen" : "moved to " + niceY(e.d) + (e.d > D.cycleEnd && e.d <= nextCycleEnd() ? ", next month" : ""));
     if (due) bits.push(e.d === t ? "due today" : "was due " + nice(e.d));
@@ -1883,14 +1917,14 @@ function render(keepList){
       const sun = e.h ? e.i.split("|")[0] : ymd(addDays(new Date(e.i.split("|")[0] + "T00:00:00Z"), -3));
       bits.push(t < sun ? "from " + wday(sun) : "left this week");
     }
-    if (live && e.extra && e.d <= t && !e.notYet) bits.push("since your last balance");
+    if (live && e.extra && !due && e.d <= t && !e.notYet) bits.push("since your last balance");
     if (k === "gone" && unspent(e)) bits.push("not spent");
     if (e.extra && !isShop(e)) bits.push(e.w === "j" ? "one-off, split" : e.w === "a" ? "one-off, all " + P + "'s" : "one-off");
     if (e.by) bits.push(e.by === "e" ? "all yours" : "all " + P + "'s");
     if (e.moved && !away(e)) bits.push("moved from " + nice(String(e.i).split("|")[0]));
     if (e.edited && !e.skip) bits.push("usually " + gbp(Math.abs(e.orig)));
     if (e.goneOut && !e.skip && (up || !bits.length)) bits.push(e.a > 0 ? "landed \u2713" : "gone out \u2713");
-    if (e.notYet) bits.push(e.a > 0 ? "not landed yet" : "not out yet");
+    if (e.notYet && !due) bits.push(e.a > 0 ? "not landed yet" : "not out yet");
     const r = document.createElement("div");
     r.className = "row" + cls + (e.edited ? " amt" : "") + (e.moved ? " moved" : "") + (e.d < t ? " past" : "")
                 + (e.i === flash ? " flash" : "");
@@ -2044,10 +2078,19 @@ const lookNews = () => {
       ? "New look, same sums. All your ticks are still here, and the colours are at the bottom." : "";
   } catch (e) { return ""; }
 };
+const newPhone = () => {
+  try { return !localStorage.getItem("spare:ui:new") && !keysThat(k => /:(bal|extras|sentLog)$/.test(k)).length && !Object.keys(edits).length; } catch (e) { return false; }
+};
 function renderNews(){
-  const say = orphanNote || newsText || lookNews();
-  $("news").style.display = say ? "" : "none";
-  $("newsText").textContent = say;
+  const say = orphanNote || newsText || lookNews(), blank = !say && newPhone();
+  $("news").style.display = say || blank ? "" : "none";
+  if (blank) {
+    $("newsText").innerHTML = 'New phone? If you kept a spare copy, put it back and it\'s all here again.<button id="newsGo" class="btn link" style="display:block;padding-left:0">Take me to it</button>';
+    $("newsGo").onclick = function(){
+      if (!$("updateBox").innerHTML) document.getElementById("updateLink").click();
+      if ($("updateBox").scrollIntoView) $("updateBox").scrollIntoView({block: "center", behavior: "smooth"});
+    };
+  } else $("newsText").textContent = say;
   $("newsOk").style.display = orphanNote ? "none" : "";
 }
 function tellHer(msg){ newsText = msg || ""; renderNews(); }
@@ -2061,14 +2104,15 @@ function buildForms(){
   if (add.dataset.made === mark) { foodLeft(); return; }
   add.dataset.made = mark;
   const lab = (id, words, attrs, under) => '<div class="lab"><label for="' + id + '">' + words
-    + (under ? '<small id="' + id + 'Left"></small>' : "")
-    + '</label><input id="' + id + '" class="box" ' + (attrs || 'type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"') + "></div>";
+    + (under ? '<small id="' + id + 'Left"></small>' : "") + "</label>"
+    + (attrs ? '<input id="' + id + '" class="box" ' + attrs + ">"
+             : summed(id, '<input id="' + id + '" class="box" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00">')) + "</div>";
   add.innerHTML =
     '<button id="addBtn" class="btn dash" aria-expanded="false">+ One-off</button>'
     + '<div id="addForm" class="ed" style="display:none">'
     + '<div class="note" id="xMsg">' + esc(withP(ADD_SAYS)) + "</div>"
     + '<input id="xName" class="box words" type="text" autocomplete="off" placeholder="What was it?" aria-label="What was it?">'
-    + lab("xAmt", "How much?")
+    + lab("xAmt", "How much?", "", true)
     + '<div class="seg"><button id="dirOut" class="on">Money out</button><button id="dirIn">Money in</button></div>'
     + '<div class="seg"><button id="whoMe" class="on">Just me</button><button id="whoJoint">Split</button>'
     + '<button id="whoThem">Just ' + esc(P) + "</button></div>"
@@ -2080,6 +2124,7 @@ function buildForms(){
     + '<div class="ln tot"><span>Altogether<small>check it against the receipt</small></span><b id="fTot" class="v">' + gbp(0) + "</b></div>"
     + '<div class="note" id="fMsg">' + esc(withP(FOOD_SAYS)) + "</div>"
     + '<button id="fAdd" class="btn go">Add it</button>';
+  wirePlus(add); wirePlus(food);
   const firstDay = () => { const t = today(); return t < D.cycleStart ? D.cycleStart : t > D.cycleEnd ? D.cycleEnd : t; };
   let dir = -1, who = null;
   const setDir = v => { dir = v; $("dirIn").className = v > 0 ? "on" : ""; $("dirOut").className = v > 0 ? "" : "on"; };
@@ -2094,8 +2139,8 @@ function buildForms(){
   $("whoMe").onclick = () => setWho(null);
   $("whoJoint").onclick = () => setWho("j");
   $("whoThem").onclick = () => setWho("a");
-  const keepAdd = () => keepDraft("add", $("xName").value || $("xAmt").value
-    ? {n: $("xName").value, a: $("xAmt").value, inn: dir > 0 ? 1 : 0, w: who || "", d: $("xDate").value} : null);
+  const keepAdd = () => { const r = readSum($("xAmt").value); $("xAmtLeft").textContent = r.sum ? gbp(r.v) : ""; return keepDraft("add", $("xName").value || $("xAmt").value
+    ? {n: $("xName").value, a: $("xAmt").value, inn: dir > 0 ? 1 : 0, w: who || "", d: $("xDate").value} : null); };
   $("xName").oninput = keepAdd; $("xAmt").oninput = keepAdd; $("xDate").onchange = keepAdd;
   [["dirIn", () => setDir(1)], ["dirOut", () => setDir(-1)], ["whoMe", () => setWho(null)], ["whoJoint", () => setWho("j")],
    ["whoThem", () => setWho("a")]].forEach(function(p){ $(p[0]).onclick = () => { p[1](); keepAdd(); }; });
@@ -2108,7 +2153,7 @@ function buildForms(){
   $("addBtn").onclick = () => { const on = $("addForm").style.display === "none"; openAdd(on); if (on) keepAdd(); else keepDraft("add"); };
   $("xAdd").onclick = () => {
     const nm = ($("xName").value || "").trim();
-    const got = readAmount($("xAmt").value, false);
+    const got = readSum($("xAmt").value);
     const amt = got.v;
     const dt2 = $("xDate").value;
     const no = m => { $("xMsg").textContent = m; $("xMsg").className = "note bad"; };
@@ -2126,7 +2171,7 @@ function buildForms(){
     extras.push(rec);
     save("extras", extras);
     askAboutOneOff(rec, "x" + (extras.length - 1));
-    $("xName").value = ""; $("xAmt").value = ""; $("xDate").value = ""; keepDraft("add");
+    $("xName").value = ""; $("xAmt").value = ""; $("xAmtLeft").textContent = ""; $("xDate").value = ""; keepDraft("add");
     $("xMsg").textContent = withP(ADD_SAYS); $("xMsg").className = "note";
     setDir(-1); setWho(null); openAdd(false);
     render();
@@ -2154,7 +2199,7 @@ function buildForms(){
     for (const p of FOOD_BOXES) {
       const n = $(p[0]);
       if (!n) continue;
-      const r = readAmount(n.value, false);
+      const r = readSum(n.value);
       if (r.msg) return no(r.msg);
       if (r.v !== null && isFinite(r.v) && r.v > 0) got.push([r.v, p[1]]);
     }
@@ -2184,7 +2229,7 @@ function buildForms(){
     render();
   };
   const a = draft("add"), f = draft("food");
-  if (a.n || a.a) { $("xName").value = a.n || ""; $("xAmt").value = a.a || "";
+  if (a.n || a.a) { $("xName").value = a.n || ""; $("xAmt").value = a.a || ""; const r = readSum(a.a); $("xAmtLeft").textContent = r.sum ? gbp(r.v) : "";
     setDir(a.inn ? 1 : -1); setWho(a.w || null);
     if (a.d >= D.cycleStart && a.d <= D.cycleEnd) $("xDate").value = a.d;
     openAdd(true); }
@@ -2203,13 +2248,13 @@ function foodLeft(){
   FOOD_BOXES.forEach(function(p){
     const n = $(p[0]);
     if (!n) return;
-    const r = readAmount(n.value, false), says = $(p[0] + "Left");
+    const r = readSum(n.value), says = $(p[0] + "Left"), so = r.sum ? gbp(r.v) : "";
     if (r.v) sum += r.v;
     const x = nearestFood(list.filter(e => !e.extra && foodOwner(e) === p[2] && e.orig < 0)
                               .sort((a, b) => a.i < b.i ? -1 : 1), dIso, p[2]);
-    if (!x || x.skip) { says.textContent = ""; return; }
+    if (!x || x.skip) { says.textContent = so; return; }
     const left = pennies(x.foodBudget - x.foodSpent - (r.v || 0));
-    says.textContent = left < -0.005 ? gbp(-left) + " over" : (r.v ? "leaves " + gbp(left) : gbp(left) + " left");
+    says.textContent = (so ? so + ", " : "") + (left < -0.005 ? gbp(-left) + " over" : (r.v ? "leaves " + gbp(left) : gbp(left) + " left"));
     says.className = left < -0.005 ? "warnc" : "";
   });
   $("fTot").textContent = gbp(pennies(sum));
@@ -2228,7 +2273,7 @@ function tickGone(i){
     if (!x) return;
     const readOn = load("balOn");
     const from = (typeof readOn === "string" && readOn) ? readOn : today();
-    const byDate = x.d <= from;
+    const byDate = goneByDate(x, from);
     const now = !(x.g === 1 || (x.g !== 0 && byDate));
     remember(shown({extra: true, f: x.f, w: x.w, n: x.n})
              + (now ? (x.a > 0 ? " has landed" : " has gone out") : (x.a > 0 ? " hasn't landed yet" : " hasn't gone out yet")));
@@ -2271,8 +2316,11 @@ function openEditor(i, rowEl, force){
   const b = document.createElement("div");
   b.className = "ed" + (force ? "" : " open"); b.dataset.for = i;
   b.onclick = ev2 => ev2.stopPropagation();
-  const box = (id, words, attrs, was) => '<div class="lab"><label for="' + id + '">' + words + '</label><input id="' + id
-    + '" class="box" ' + attrs + ' data-was="' + esc(was || "") + '"' + (was ? ' value="' + esc(was) + '"' : "") + "></div>";
+  const box = (id, words, attrs, was) => {
+    const input = '<input id="' + id + '" class="box" ' + attrs + ' data-was="' + esc(was || "") + '"' + (was ? ' value="' + esc(was) + '"' : "") + ">", adds = /decimal/.test(attrs);
+    return '<div class="lab"><label for="' + id + '">' + words + (adds ? '<small id="' + id + 'Sum"></small>' : "") + "</label>" + (adds ? summed(id, input) : input) + "</div>";
+  };
+  const sumSays = (id, r) => { $(id + "Sum").textContent = r.sum ? gbp(r.v) : ""; };
   const money = ph => 'type="text" inputmode="decimal" autocomplete="off" placeholder="' + ph + '"';
   if (String(i).charAt(0) === "x") {
     const xj = Number(String(i).slice(1));
@@ -2283,7 +2331,7 @@ function openEditor(i, rowEl, force){
     const isIn = x.a > 0;
     const readOn = load("balOn");
     const from = (typeof readOn === "string" && readOn) ? readOn : today();
-    const byDate = x.d <= from;
+    const byDate = goneByDate(x, from);
     const isGone = x.g === 1 || (x.g !== 0 && byDate);
     b.innerHTML =
       '<button id="xGone" class="btn wide' + (isGone ? " on" : "") + '">'
@@ -2303,6 +2351,7 @@ function openEditor(i, rowEl, force){
       + '<div class="ends"><button id="xDel" class="btn link">Remove it</button><button id="xClose" class="btn link">Close</button></div>';
     rowEl.parentNode.insertBefore(b, rowEl.nextSibling);
     openRow = b; openKey = i;
+    wirePlus(b);
     if (!force && b.scrollIntoView) b.scrollIntoView({block: "nearest"});
     const change = (what, fn, again) => {
       const y = extras[xj];
@@ -2317,8 +2366,9 @@ function openEditor(i, rowEl, force){
     const tidy = () => { if (openRow === b) closeEditor(); render(); };
     const now = (what, fn) => { change(what, fn); render(); };
     let dated = false;
+    $("xeAmt").oninput = ev2 => sumSays("xeAmt", readSum(ev2.target.value));
     $("xeAmt").onchange = ev2 => {
-      const got = readAmount(ev2.target.value, false);
+      const got = readSum(ev2.target.value);
       if (got.msg) { $("xeMsg").textContent = got.msg; return; }
       if (got.v === null) return;
       change(called + " is " + gbp(got.v) + " now",
@@ -2363,6 +2413,8 @@ function openEditor(i, rowEl, force){
     + '<div class="pair"><button id="eGone" class="btn' + (ed.gone ? " on" : "") + '">'
     + (e.a > 0 ? "Landed" : "Gone out") + (ed.gone ? " \u2713" : "") + "</button>"
     + '<button id="eSkip" class="btn' + (ed.skip ? " on" : "") + '">Didn\'t happen</button></div>'
+    + (e.a < 0 && e.n !== "Rent" && !ed.gone && !ed.skip && (ed.date || e.d) <= D.cycleEnd
+       ? '<button id="ePay" class="btn wide">Move it to payday <small>' + wday(nextPayday()) + " " + nice(nextPayday()) + "</small></button>" : "")
     + (!ed.gone && !ed.skip && !(i in held) && (ed.date || e.d) < from && e.a < 0
        ? '<div class="note" id="eGuess">Counted as gone out, because its day has passed. If it hasn\'t gone yet, change the day.</div>' : "")
     + ((e.a < 0 && ed.amount != null && !ed.gone && !ed.skip && (ed.date || e.d) <= today())
@@ -2377,6 +2429,7 @@ function openEditor(i, rowEl, force){
     + '>Put it back how it was</button><button id="eClose" class="btn link">Close</button></div>';
   rowEl.after(b);
   openRow = b; openKey = i;
+  wirePlus(b);
   if (!force && b.scrollIntoView) b.scrollIntoView({block: "nearest"});
   const say = m => { const n = $("eMsg"); if (n) n.textContent = m || ""; };
   const change = (what, fn, stayOpen) => {
@@ -2406,7 +2459,8 @@ function openEditor(i, rowEl, force){
   }
   let refused = false, noted = false;
   $("eAmt").oninput = ev2 => {
-    const got = readAmount(ev2.target.value, false);
+    const got = readSum(ev2.target.value);
+    sumSays("eAmt", got);
     if (!got.msg && !noted) { remember("Changed what " + name + " came to"); noted = true; }
     edits[i] = edits[i] || {};
     if (!got.msg) {
@@ -2425,14 +2479,13 @@ function openEditor(i, rowEl, force){
     soon(render);
   };
   let noted2 = false;
-  $("eDate").onchange = ev2 => {
-    const v = ev2.target.value;
+  const moveTo = (v, input) => {
     if (v && v < D.cycleStart) {
       const g = new Date(v + "T00:00:00Z");
       g.setUTCMonth(g.getUTCMonth() + 1);
       say("That is " + nice(v) + ", before this month started on "
           + nice(D.cycleStart) + ". Did you mean " + nice(ymd(g)) + "?");
-      ev2.target.value = (edits[i] && edits[i].date) || e.d;
+      input.value = (edits[i] && edits[i].date) || e.d;
       return;
     }
     const away = v && v > D.cycleEnd, far = away && v > nextCycleEnd();
@@ -2443,7 +2496,7 @@ function openEditor(i, rowEl, force){
            : away && ed.skip ? name + " moved to " + when + ". It's still down as didn't happen, so it isn't in either month."
            : away && (e.a > 0 || e.n === "Rent") ? name + " moved to " + when + ", which is next month. It's come out of this month,"
                     + " and nothing adds it to next month's, so tell me if it's real."
-           : away ? name + " moved to " + when + ", which is next month. It's come out of this month"
+           : away ? name + " moved to " + (v === nextPayday() ? "payday, " + when : when + ", which is next month") + ". It's come out of this month"
                     + " and been added to next month's."
            : name + " moved to " + when);
     if (noted2 && lastStep) lastStep.what = words; else remember(words);
@@ -2453,8 +2506,11 @@ function openEditor(i, rowEl, force){
     if (v && v !== e.d) edits[i].date = v; else delete edits[i].date;
     if (emptyEdit(edits[i])) delete edits[i];
     recheck(i, name, before);
-    whenShut(ev2.target, () => { if (!away) flash = i; if (openRow === b) closeEditor(); render(); });
+    const shut = () => { if (!away) flash = i; if (openRow === b) closeEditor(); render(); };
+    if (input) whenShut(input, shut); else shut();
   };
+  $("eDate").onchange = ev2 => moveTo(ev2.target.value, ev2.target);
+  if ($("ePay")) $("ePay").onclick = () => moveTo(nextPayday());
 }
 function whenShut(input, fn){
   if (document.activeElement !== input) { fn(); return; }
@@ -2626,7 +2682,8 @@ document.getElementById("foot").innerHTML =
           }
           return '<span id="upTo">Your bills were last changed on ' + nice(D.built) + "</span>";
         })())
-  + '<br><button id="updateLink" class="btn link quiet">Something wrong? Paste a new setup code</button>';
+  + '<div style="margin-top:10px"><button id="keepCopy" class="btn link quiet">Keep a spare copy</button><small id="copySays" style="display:block"></small></div>'
+  + '<button id="updateLink" class="btn link quiet">New phone, or something wrong?</button>';
 const cc = document.getElementById("copyCode");
 if (cc) cc.addEventListener("click", () => {
   let code = "";
@@ -2695,7 +2752,7 @@ $("sumsHead").onclick = () => {
   $("sumsHead").setAttribute("aria-expanded", open ? "true" : "false");
 };
 $("newsOk").onclick = () => {
-  if (!orphanNote && !newsText) { try { localStorage.setItem("spare:ui:seen", "3"); } catch (e) {} }
+  if (!orphanNote && !newsText) { try { localStorage.setItem(newPhone() ? "spare:ui:new" : "spare:ui:seen", "3"); } catch (e) {} }
   tellHer("");
 };
 let carryMinus = false;
@@ -2726,6 +2783,92 @@ function drawLooks(){
   });
 }
 drawLooks();
+function wearLook(){
+  let l = "midnight";
+  try { l = localStorage.getItem("spare:look") || l; } catch (e) {}
+  if (document.documentElement.getAttribute("data-look") === l) return;
+  document.documentElement.setAttribute("data-look", l);
+  drawLooks();
+}
+const NOT_COPIED = /^spare:(key|rules|code|pending|pendingkey|model|ui:add|ui:food)$/;
+const copied = k => k.indexOf("spare:") === 0 && !NOT_COPIED.test(k);
+const monthOf = k => (/^spare:\d{4}-\d\d-\d\d(?=:)/.exec(k) || [""])[0];
+const sumOf = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; return h.toString(16); };
+const clock12 = () => new Date().toLocaleTimeString("en-GB", {hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Europe/London"}).replace(/\s/g, "").toLowerCase();
+function makeCopy(){
+  const keys = {}, d = today(), at = clock12();
+  keysThat(copied).forEach(function(k){ keys[k] = localStorage.getItem(k); });
+  let bin = "";
+  new TextEncoder().encode(JSON.stringify({made: d, at: at, keys: keys})).forEach(function(n){ bin += String.fromCharCode(n); });
+  const b = btoa(bin);
+  return "Your spare copy of Spare, from " + wlong(d) + " " + long(d) + " " + d.slice(0, 4) + " at " + at + ".\n\n"
+    + "Got a new phone? Set Spare up on it first (ask Seph for the code). Then go to the very bottom, tap \u201cNew phone, or something wrong?\u201d and choose this file.\n\n"
+    + "It's got your balance and everything you've added in it, so keep it somewhere that's just yours. And leave the rest of this exactly as it is.\n\n"
+    + "SPARE-COPY:1:" + sumOf(b) + ":\n" + b.replace(/(.{64})/g, "$1\n") + "\n:END\n";
+}
+function squashed(txt){ return String(txt || "").replace(/[\s>\u200b\ufeff]+/g, ""); }
+function readCopy(txt){
+  const t = squashed(txt), at = t.indexOf("SPARE-COPY:");
+  if (at < 0) return {msg: "That isn't a spare copy. It's a file called \u201cSpare copy\u201d and the day you made it."};
+  const m = /^SPARE-COPY:(\d+):([0-9a-f]+):([A-Za-z0-9+\/=]+):END/.exec(t.slice(at));
+  if (m && +m[1] > 1) return {msg: "That one's from a newer version of the app than this. Shut the app, open it again and have another go."};
+  if (!m || sumOf(m[3]) !== m[2]) return {msg: "That copy's been cut short somewhere on the way. Get the whole of it and have another go."};
+  try {
+    const c = JSON.parse(new TextDecoder().decode(b64ToBytes(m[3]))), keys = {};
+    Object.keys(c.keys).forEach(function(k){ if (copied(k) && typeof c.keys[k] === "string") keys[k] = c.keys[k]; });
+    return {copy: {made: String(c.made), at: String(c.at || ""), keys: keys}};
+  } catch (e) { return {msg: "I can't read that one. Send it to me and I'll look."}; }
+}
+function putCopyBack(c){
+  const months = {};
+  Object.keys(c.keys).forEach(function(k){ months[monthOf(k)] = 1; });
+  remember("Put your copy from " + nice(c.made) + " back", copied);
+  keysThat(copied).forEach(function(k){ if (monthOf(k) && months[monthOf(k)]) localStorage.removeItem(k); });
+  Object.keys(c.keys).forEach(function(k){ localStorage.setItem(k, c.keys[k]); });
+  stay = {};
+  reread();
+  catchUp();
+  render();
+  if (window.scrollTo) window.scrollTo(0, 0);
+}
+function askCopy(c){
+  const get = k => { try { return JSON.parse(c.keys[K + ":" + k]); } catch (e) { return null; } };
+  const n = Object.keys(get("edits") || {}).length, x = (get("extras") || []).length, b = readAmount(get("bal"), true).v, bits = [];
+  const months = Object.keys(c.keys).map(monthOf).filter(Boolean), clash = keysThat(copied).some(k => months.indexOf(monthOf(k)) >= 0 && !/:(edits|leftover|paceFrom)$/.test(k));
+  if (b !== null) bits.push("your balance (" + gbp(b) + (get("balOn") ? " on " + nice(get("balOn")) : "") + ")");
+  if (n) bits.push(n + (n > 1 ? " bills you'd ticked or changed" : " bill you'd ticked or changed"));
+  if (x) bits.push(x + (x > 1 ? " one-offs and shops" : " one-off"));
+  $("updateBox").innerHTML = '<div class="card form" id="copyAsk"><h2>Put this one back?</h2><div class="note">It\'s from ' + esc(wlong(c.made) + " " + long(c.made) + (c.at ? ", " + c.at : "")) + ". "
+    + (c.made < D.cycleStart ? "That was before payday, so this month starts from what you had left over then."
+       : bits.length ? "In it: " + esc(listOf(bits)) + "." : "There's nothing for this month in it.")
+    + (clash ? " It takes the place of what's on this phone now. You can undo it." : "") + "</div>"
+    + '<div class="pair"><button id="copyBack" class="btn go">Put it back</button><button id="copyNo" class="btn">Never mind</button></div></div>';
+  $("copyBack").onclick = function(){ $("updateBox").innerHTML = ""; putCopyBack(c); };
+  $("copyNo").onclick = function(){ $("updateBox").innerHTML = ""; };
+  if ($("copyAsk").scrollIntoView) $("copyAsk").scrollIntoView({block: "center", behavior: "smooth"});
+}
+const copySays = m => { const n = $("copySays"); if (n) n.textContent = m; };
+const lastCopy = () => {
+  let d = null;
+  try { d = localStorage.getItem("spare:ui:copied"); } catch (e) {}
+  copySays(d ? "the last one's from " + niceY(d) : "everything you've ticked, added and typed, in case anything happens to this phone");
+};
+$("keepCopy").onclick = function(){
+  let text;
+  try { text = makeCopy(); } catch (e) { copySays("That didn't work (" + (e.message || e) + "). Tell me and I'll look."); return; }
+  const kept = m => { try { localStorage.setItem("spare:ui:copied", today()); } catch (e) {} copySays(m); };
+  const byHand = function(){
+    const show = () => { prompt("Copy all of this, and keep it somewhere safe:", text); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => kept("Copied. Paste it into a note or an email to yourself, all of it."), show);
+    else show();
+  };
+  let file = null;
+  try { file = new File([text], "Spare copy " + dnum(today()) + " " + mon3(today()) + " " + today().slice(0, 4) + ".txt", {type: "text/plain"}); } catch (e) {}
+  if (!file || !navigator.canShare || !navigator.canShare({files: [file]})) { byHand(); return; }
+  navigator.share({files: [file]}).then(() => kept("Done. If you ever get a new phone, that puts all of this back."),
+    e => { if (!e || e.name !== "AbortError") byHand(); });
+};
+lastCopy();
 (function carryEditor(){
   const save2 = document.getElementById("cSave");
   if (!save2) return;
@@ -2916,7 +3059,7 @@ window.__rulesRefresh = refreshRules;
   const ss = document.getElementById("sentSome");
   if (ss) ss.onclick = function () { askOpen = askOpen ? false : "add"; render(); if (askOpen) $("paidAmtIn").focus(); };
 })();
-try { fromOldPage(); fromOldTicks(); askBalance(); } catch (e) {}
+catchUp();
 render();
 (function () {
   try {
@@ -2978,15 +3121,26 @@ document.getElementById("updateLink").addEventListener("click", function (e) {
   const box = document.getElementById("updateBox");
   if (box.innerHTML) { box.innerHTML = ""; return; }
   box.innerHTML =
-    '<div class="card form"><div class="note">Only if Seph has given you one. '
-    + 'Your balance and any changes you have made this '
-    + 'month stay exactly as they are.</div>'
-    + '<textarea id="upIn" class="box" rows="3" placeholder="paste the setup code here"></textarea>'
+    '<div class="card form"><h2>Got a spare copy?</h2>'
+    + '<div class="note">Put it back, and everything you\'d ticked, added and typed comes with it.</div>'
+    + '<div class="btn go wide pick">Choose the file<input id="upFile" type="file" accept=".txt,text/plain" aria-label="Choose the file"></div>'
+    + '<h2 style="margin-top:14px">Got a code from Seph?</h2>'
+    + '<div class="note">Paste it in here. Your balance and anything you\'ve changed this month stay exactly as they are. '
+    + '(A spare copy works in here too, if you\'ve got it as words.)</div>'
+    + '<textarea id="upIn" class="box" rows="3" placeholder="paste it here"></textarea>'
     + '<div class="pair"><button id="upPaste" class="btn">Paste</button>'
     + '<button id="upGo" class="btn go">Update</button></div>'
     + '<div id="upMsg" class="note bad"></div></div>';
+  if (box.scrollIntoView) box.scrollIntoView({block: "nearest", behavior: "smooth"});
   const field = document.getElementById("upIn");
   const msg = document.getElementById("upMsg");
+  const isCopy = t => { const r = readCopy(t); if (r.copy) askCopy(r.copy); else { msg.textContent = r.msg; if (msg.scrollIntoView) msg.scrollIntoView({block: "center"}); } };
+  document.getElementById("upFile").onchange = function (ev) {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    f.text().then(isCopy, function () { msg.textContent = "Your phone wouldn't open that file. Have another go."; });
+    ev.target.value = "";
+  };
   document.getElementById("upPaste").onclick = function () {
     if (navigator.clipboard && navigator.clipboard.readText) {
       navigator.clipboard.readText().then(function (t) { field.value = t; },
@@ -3000,6 +3154,7 @@ document.getElementById("updateLink").addEventListener("click", function (e) {
   document.getElementById("upGo").onclick = function () {
     const raw = (field.value || "").trim();
     if (!raw) { msg.textContent = "Nothing in the box yet."; return; }
+    if (squashed(raw).indexOf("SPARE-COPY") >= 0) { isCopy(raw); return; }
     const kraw = raw.indexOf("#k=") >= 0 ? raw.slice(raw.indexOf("#k=") + 3) : raw;
     if (/^[A-Za-z0-9_-]{42,44}$/.test(kraw)) {
       localStorage.setItem("spare:pendingkey", kraw);
