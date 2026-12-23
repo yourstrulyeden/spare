@@ -154,6 +154,7 @@
   .row.gone .ic,.row.skip .ic{opacity:.6}
   .row.stay.gone .nm,.row.stay.gone .v{color:var(--dim)}
   .row.flash{animation:flash 2.2s ease-out}
+  .pot{cursor:pointer;min-height:44px} .pot .r>span:first-child{font-size:17px} #potList .ed{margin-top:-4px} #potList:empty{display:none}
   .row.nx{cursor:default} .row.nx .btn{padding:6px 0;display:block}
   .up.hidelater .later,.up.hidegone .row.gone:not(.stay),.up.hideoff .row.skip:not(.stay){display:none}
   .endline{display:grid;grid-template-columns:36px 42px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:66px;padding:10px 0 4px;
@@ -322,6 +323,18 @@
     <div class="ln"><span>Bills you share<small>with only your own part of the rent in it</small></span><span class="v" id="bills"></span></div>
     <div class="ln"><span>Still to go out before payday<small>everything in Coming up</small></span><span class="v" id="toGo"></span></div>
     <div class="ln"><span>Still to come in</span><span class="v pos" id="toCome"></span></div>
+  </div>
+</section>
+<section class="card" id="potCard" style="display:none">
+  <div class="head"><h2>Your pots</h2><small>never part of safe to spend</small></div>
+  <div id="potList"></div>
+  <button id="potAdd" class="btn dash" aria-expanded="false">+ A pot</button>
+  <div class="ed" id="potForm" style="display:none">
+    <input id="potName" class="box words" type="text" autocomplete="off" placeholder="What's it for?" aria-label="What's it for?">
+    <div class="lab"><label for="potGoal">Saving up to<small>leave it empty if there's no end to it</small></label><input id="potGoal" class="box" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+    <div class="lab"><label for="potStart">In it already</label><input id="potStart" class="box" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></div>
+    <div class="note bad" id="potNewMsg"></div>
+    <button id="potMake" class="btn go">Make it</button>
   </div>
 </section>
 <section class="card" id="sendCard">
@@ -768,11 +781,11 @@ const keepDraft = (k, v) => {
     if (pm < 1) { pm = 12; py--; }
     keep["spare:" + ymd(paydayFor(py, pm))] = 1;
     keep["spare:" + ymd(addDays(new Date(D.cycleEnd + "T00:00:00Z"), 1))] = 1;
-    const doomed = [];
+    const doomed = [], counted = potsSaved().upTo;
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       const m = k && k.match(/^(spare:\d{4}-\d{2}-\d{2}):/);
-      if (m && !keep[m[1]]) doomed.push(k);
+      if (m && !keep[m[1]] && !(counted && m[1].slice(6) >= counted)) doomed.push(k);
     }
     doomed.forEach(function(k){ localStorage.removeItem(k); });
   } catch (e) {   }
@@ -1229,7 +1242,7 @@ function fromOldTicks(){
   });
   keepTaken(took);
 }
-function catchUp(){ try { everDone(); fromOldPage(); fromOldTicks(); askBalance(); } catch (e) {} }
+function catchUp(){ try { foldPots(); } catch (e) {} try { everDone(); fromOldPage(); fromOldTicks(); askBalance(); } catch (e) {} }
 function prevCycleStart(){
   const p = D.cycleStart.split("-");
   let y = +p[0], m = +p[1] - 1;
@@ -1353,7 +1366,7 @@ const keysThat = function(test){
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && test(k)) out.push(k); }
   return out;
 };
-const thisMonth = k => k.indexOf(K + ":") === 0 || k === nextKey();
+const thisMonth = k => k.indexOf(K + ":") === 0 || k === nextKey() || k === "spare:pots";
 function remember(what, which){
   const was = {};
   try { keysThat(which || thisMonth).forEach(function(k){ was[k] = localStorage.getItem(k); }); } catch (e) { lastStep = null; return; }
@@ -2110,6 +2123,7 @@ function render(keepList){
     head.onclick = function(){ shownChanges = !shownChanges; render(true); };
   })();
   renderNews();
+  renderPots();
   renderPayCard({t: t, bal: bal, carry: carry, unset: carryUnset, owes: incomeLanded ? owes : null});
   renderSuggestion();
   save("edits", edits);
@@ -2143,6 +2157,96 @@ function renderTab(){
     + (days.length ? '<div class="note" style="margin-top:8px">After that, ' + listOf(days.map(d => gbp(sum(later.filter(x => x.d === d))) + " on " + nice(d))) + ".</div>" : "")
     + (waits.length ? '<h3 class="grp">Not counted yet</h3>' + waits.map(ln).join("") : "");
 }
+function potsSaved(){ try { return JSON.parse(localStorage.getItem("spare:pots")) || {}; } catch (e) { return {}; } }
+const keepPots = p => localStorage.setItem("spare:pots", JSON.stringify(p));
+const allPots = () => { const p = potsSaved(), off = p.off || {}; return ((R && R.pots) || []).concat(p.own || []).filter(x => !off[x.id]); };
+function potMoves(on){
+  const out = {}, put = (id, a) => { out[id] = pennies((out[id] || 0) + a); };
+  extras.forEach(function(x){ if (x.pot && x.d >= D.cycleStart && x.d <= D.cycleEnd && (x.g === 1 || (x.g !== 0 && x.d <= on))) put(x.pot, -x.a); });
+  const ev = eventsNow();
+  ((R && R.pots) || []).forEach(function(p){ if (p.bill) ev.forEach(function(e){ if (!e.extra && e.n === p.bill && e.a < 0 && saidGone(e)) put(p.id, -e.a); }); });
+  return out;
+}
+function foldPots(){
+  const p = potsSaved();
+  if (!R || p.upTo >= D.cycleStart) return;
+  const base = p.base || {}, was = [D, edits, extras];
+  if (p.upTo) keysThat(monthOf).map(k => monthOf(k).slice(6)).filter((d, k, l) => l.indexOf(d) === k && d >= p.upTo && d < was[0].cycleStart).forEach(function(ps){
+    const get = k => { try { return JSON.parse(localStorage.getItem("spare:" + ps + ":" + k)); } catch (e) { return null; } };
+    try {
+      D = buildModel(R, ps); edits = get("edits") || {}; extras = get("extras") || [];
+      const m = potMoves(D.cycleEnd);
+      Object.keys(m).forEach(function(id){ base[id] = pennies((base[id] || 0) + m[id]); });
+    } finally { D = was[0]; edits = was[1]; extras = was[2]; }
+  });
+  p.base = base; p.upTo = D.cycleStart;
+  keepPots(p);
+}
+const potIs = (x, p, m) => pennies((x.s || 0) + ((p.base || {})[x.id] || 0) + (m[x.id] || 0));
+let potOpen = null, potWay = 1;
+function renderPots(){
+  const list = allPots(), p = potsSaved(), m = potMoves(today()), typed = $("potAmt") ? $("potAmt").value : "";
+  $("potCard").style.display = R ? "" : "none";
+  $("potList").innerHTML = list.map(function(x){
+    const is = potIs(x, p, m), open = potOpen === x.id;
+    return '<div class="fl pot" role="button" id="pot-' + esc(x.id) + '" aria-expanded="' + open + '"><div class="r"><span>' + (x.i || picFor(x.n)) + " " + esc(x.n) + "</span><span><b>" + gbp(is) + "</b>"
+      + (x.g ? " <small>of " + roundP(x.g) + "</small>" : "") + "</span></div>" + (x.g ? '<div class="m"><i style="width:' + (Math.max(0, Math.min(is / x.g, 1)) * 100).toFixed(1) + '%"></i></div>' : "") + "</div>"
+      + (!open ? "" : '<div class="ed" id="potBox"><div class="seg"><button id="potIn" class="' + (potWay > 0 ? "on" : "") + '">Put some in</button><button id="potOut" class="' + (potWay > 0 ? "" : "on") + '">Take some out</button></div>'
+        + (x.bill ? '<div class="note">It fills up by itself when you tick ' + esc(shown({n: x.bill})) + " as gone out.</div>" : "")
+        + '<div class="lab"><label for="potAmt">How much?<small id="potAmtSum"></small></label>' + summed("potAmt", '<input id="potAmt" class="box" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00">') + "</div>"
+        + '<div class="note bad" id="potMsg"></div><button id="potGo" class="btn go">' + (potWay > 0 ? "Put it in" : "Take it out") + '</button><div class="ends"><button id="potOff" class="btn link">Get rid of this pot</button><button id="potShut" class="btn link">Close</button></div></div>');
+  }).join("");
+  list.forEach(function(x){ $("pot-" + x.id).onclick = function(){ potOpen = potOpen === x.id ? null : x.id; potWay = 1; renderPots(); }; });
+  const x = list.filter(y => y.id === potOpen)[0];
+  if (!x) return;
+  $("potAmt").value = typed;
+  wirePlus($("potBox"));
+  $("potAmt").oninput = ev2 => { const r = readSum(ev2.target.value); $("potAmtSum").textContent = r.sum ? gbp(r.v) : ""; };
+  $("potIn").onclick = function(){ potWay = 1; renderPots(); };
+  $("potOut").onclick = function(){ potWay = -1; renderPots(); };
+  $("potShut").onclick = function(){ potOpen = null; renderPots(); };
+  $("potOff").onclick = function(){
+    remember("Got rid of the " + x.n + " pot");
+    const q = potsSaved();
+    q.off = Object.assign({}, q.off); q.off[x.id] = 1;
+    keepPots(q);
+    potOpen = null; render();
+  };
+  $("potGo").onclick = function(){
+    const r = readSum($("potAmt").value), is = potIs(x, p, m), no = t => { $("potMsg").textContent = t; };
+    if (r.msg) return no(r.msg);
+    if (!(r.v > 0)) return no("Put an amount in.");
+    const amt = pennies(r.v);
+    if (potWay < 0 && amt > is) return no("There's only " + gbp(is) + " in there.");
+    remember(potWay > 0 ? "Put " + gbp(amt) + " in " + x.n : "Took " + gbp(amt) + " out of " + x.n);
+    const t = today(), rec = {d: t < D.cycleStart ? D.cycleStart : t > D.cycleEnd ? D.cycleEnd : t, a: -potWay * amt, n: x.n + " pot", pot: x.id};
+    if (x.w) rec.w = x.w;
+    extras.push(rec);
+    save("extras", extras);
+    askAboutOneOff(rec, "x" + (extras.length - 1));
+    potOpen = null; $("potList").innerHTML = "";
+    render();
+  };
+}
+$("potAdd").onclick = function(){
+  const on = $("potForm").style.display === "none";
+  $("potForm").style.display = on ? "" : "none";
+  $("potAdd").textContent = on ? "Never mind" : "+ A pot";
+  $("potAdd").setAttribute("aria-expanded", on ? "true" : "false");
+};
+$("potMake").onclick = function(){
+  const n = ($("potName").value || "").trim(), g = readAmount($("potGoal").value, false), b = readAmount($("potStart").value, false), no = t => { $("potNewMsg").textContent = t; };
+  if (!n) return no("Give it a name.");
+  if (g.msg || b.msg) return no(g.msg || b.msg);
+  remember("Made a pot for " + n);
+  const p = potsSaved(), own = p.own || [], x = {id: "own" + (own.reduce((t, y) => Math.max(t, +y.id.slice(3)), 0) + 1), n: n, s: b.v || 0};
+  if (g.v) x.g = g.v;
+  p.own = own.concat(x);
+  keepPots(p);
+  ["potName", "potGoal", "potStart"].forEach(function(id){ $(id).value = ""; });
+  no(""); $("potAdd").onclick();
+  render();
+};
 function renderPayCard(is){
   const box = $("payCard");
   const age = Math.round((new Date(is.t + "T00:00:00Z") - new Date(D.cycleStart + "T00:00:00Z")) / 864e5);
@@ -2700,6 +2804,10 @@ function changeText(){
   }
   if (ticks.length) {
     out += "\n\nTicked off as already gone out:\n" + ticks.join("\n");
+  }
+  const pots = allPots(), saved = potsSaved(), into = potMoves(today());
+  if (pots.length) {
+    out += "\n\nIn the pots:\n" + pots.map(function(x){ return "- " + x.n + ": " + gbp(potIs(x, saved, into)) + (x.g ? " of " + roundP(x.g) : ""); }).join("\n");
   }
   const ahead = nextOnes().filter(function(x){ return !x.carried; });
   if (ahead.length) {
