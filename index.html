@@ -1,0 +1,3009 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-look="midnight"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spare">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#120c1b">
+<title>Spare</title>
+<style>
+  :root,[data-look=midnight],[data-look=quiet]{color-scheme:dark;
+    --bg:#120c1b;--track:var(--well);--glow:#46296f;--card:#1e162b;--card2:#2a1f3c;--line:#38294f;--well:#140d1e;
+    --text:#f7f2fd;--dim:#c2b4d4;--pop:#c9a2ff;--pop2:#9d63f7;--pink:#ff9ecb;--good:#8fe9b4;--warn:#ffd07d;--bad:#ffb3ad;
+    --tile:#34264c;--on:#1a1026;--hero1:#38245d;--hero2:#21172f;--edge:#6a509c;--num:#e6d3ff;
+    --moon:#f4e6ff;--moonoff:#3a2a55;--star:#ffffff;--top:#f7f2fd;--topdim:#d3c5e5;
+    --sky:radial-gradient(130% 430px at 50% -70px,var(--glow),transparent) 0 0/100% 460px no-repeat}
+  [data-look=thistle]{color-scheme:light only;
+    --bg:#e6e7f6;--track:#e1dff2;--glow:#6a5cc0;--card:#ffffff;--card2:#f1f0fb;--line:#d9d8ee;--well:#f5f4fd;
+    --text:#2d2943;--dim:#575270;--pop:#5f4cc4;--pop2:#8b7be6;--pink:#b8397a;--good:#17683f;--warn:#7a4d00;--bad:#a81f17;
+    --tile:#e8e6f8;--on:#ffffff;--hero1:#ffffff;--hero2:#fbeaf3;--edge:#9a92cf;--num:#5342b4;
+    --moon:#ffffff;--moonoff:#8a7ed4;--star:#ffffff;--top:#ffffff;--topdim:#f3f1fd;
+    --sky:linear-gradient(#5546a8,#6557bb 116px,#9b91dc 196px,transparent 340px) 0 0/100% 340px no-repeat}
+  [data-look=candle]{color-scheme:dark;
+    --bg:#170e12;--glow:#6b3320;--card:#24171b;--card2:#33212a;--line:#46303a;--well:#180f13;
+    --text:#fdf3ea;--dim:#d8c0b4;--pop:#ffb27a;--pop2:#f07f5a;--pink:#ff9ecb;--good:#a5e6a0;--warn:#ffd98a;--bad:#ffb3ad;
+    --tile:#40282f;--on:#2a1208;--hero1:#5a2c2a;--hero2:#2a181d;--edge:#8a5553;--num:#ffe2c4;
+    --moon:#ffdca6;--moonoff:#4b2f33;--star:#ffd9a0;--top:#fdf3ea;--topdim:#e8d0c3}
+  [data-look=spell]{color-scheme:dark;
+    --bg:#0b1113;--glow:#1d4a45;--card:#131d20;--card2:#1c2a2e;--line:#294046;--well:#0c1416;
+    --text:#eefaf6;--dim:#afcac4;--pop:#8ee6c4;--pop2:#43b594;--pink:#c9a2ff;--good:#a4ee9c;--warn:#ffd98a;--bad:#ffb3ad;
+    --tile:#20363a;--on:#06201a;--hero1:#1d4642;--hero2:#152326;--edge:#457d77;--num:#d6ffee;
+    --moon:#dcfff1;--moonoff:#22403f;--star:#bfffe6;--top:#eefaf6;--topdim:#c5ddd8}
+  [data-look=quiet]{--glow:#120c1b;--hero1:#1e162b;--hero2:#1e162b;--num:#c9a2ff;--pink:#c9a2ff;--star:transparent}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{overscroll-behavior-y:contain;overscroll-behavior-x:none;
+            overflow-x:hidden;max-width:100%}
+  html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{margin:0;color:var(--text);position:relative;z-index:0;
+       font:17px/1.42 ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+       padding:calc(max(14px,env(safe-area-inset-top)) + 8px) 16px calc(max(18px,env(safe-area-inset-bottom)) + 14px);
+       background:var(--sky),var(--bg)}
+  body::before{content:"";position:absolute;inset:0 0 auto;height:140px;z-index:-1;opacity:.75;pointer-events:none;
+       background:radial-gradient(1.5px 1.5px at 4% 62px,var(--star),transparent),
+                  radial-gradient(1px 1px at 38% 50px,var(--star),transparent),
+                  radial-gradient(1.5px 1.5px at 47% 78px,var(--star),transparent),
+                  radial-gradient(1px 1px at 53% 104px,var(--star),transparent),
+                  radial-gradient(1px 1px at 25% 118px,var(--star),transparent),
+                  radial-gradient(1.5px 1.5px at 97% 116px,var(--star),transparent)}
+  .clock{position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);z-index:6;background:var(--sky),var(--bg)}
+  h1,h2,h3,p{margin:0;font-weight:700}
+  h2{font-size:19px;letter-spacing:-.01em;line-height:1.3}
+  button,input,textarea{font:inherit;color:inherit}
+  button{touch-action:manipulation;cursor:pointer}
+  small{font-size:14.5px;color:var(--dim);font-weight:400;line-height:1.35}
+  s{color:var(--dim)}
+  .dim{color:var(--dim)} .pos{color:var(--good)} .neg{color:var(--bad)} .warnc{color:var(--warn)}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  :focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 4px 14px;color:var(--top)}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand h1{font-size:23px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  .brand small{display:block;color:var(--topdim);white-space:nowrap}
+  #moon{width:42px;height:42px;display:block;flex:none;transform:rotate(-18deg)}
+  #moon .off{fill:var(--moonoff)} #moonlit{fill:var(--moon)}
+  .full #moon{filter:drop-shadow(0 0 7px var(--moon))}
+  .pay{text-align:right;font-size:14.5px;line-height:1.3;color:var(--topdim);white-space:nowrap}
+  .pay b{display:block;font-size:16px;color:var(--top)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:18px;margin-bottom:12px;position:relative}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .head .x{font-size:15px;color:var(--dim);text-align:right;line-height:1.35}
+  .head .x b{color:var(--text)}
+  .head small{display:block}
+  .hero{text-align:center;padding:20px 18px 18px;border-color:var(--edge);
+        background:linear-gradient(170deg,var(--hero1),var(--hero2) 64%)}
+  .hero .l{font-size:17px;font-weight:600;color:var(--dim)}
+  .hero .n{font-size:clamp(46px,17vw,70px);font-weight:800;letter-spacing:-.035em;line-height:1.06;margin:1px 0 3px;
+           font-variant-numeric:tabular-nums;color:var(--pop);cursor:pointer;
+           background:linear-gradient(100deg,var(--num),var(--pop) 45%,var(--pink));
+           -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .hero .n small{font-size:.58em;font-weight:inherit;color:inherit;line-height:1;letter-spacing:-.02em}
+  .hero .n.neg{background:none;-webkit-text-fill-color:currentColor;color:var(--text)}
+  .hero .sub{font-size:16.5px;line-height:1.4;max-width:300px;margin:4px auto 0;text-wrap:balance}
+  .hero .s{font-size:15.5px;line-height:1.45;color:var(--dim);margin-top:10px;text-wrap:balance}
+  .hero .s.warnc{color:var(--text)}
+  .hero .s .btn{margin-top:10px}
+  .hero:has(#bal:focus) .sub,.hero:has(#bal:focus) .s,.hero:has(#bal:focus) .pace{opacity:.35}
+  .hero:has(#bal:focus) .n.neg{color:var(--pop)}
+  .bar{height:12px;border-radius:99px;background:var(--track);position:relative;margin:16px 2px 8px;overflow:hidden}
+  .bar i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:linear-gradient(90deg,var(--pop2),var(--pink));
+         transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .paceRow{display:flex;justify-content:space-between;gap:10px;font-size:15px;color:var(--dim)}
+  #balNeg{order:3;width:100%;text-align:right;padding:0 4px;min-height:44px;margin:-4px 0}
+  .balrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line);text-align:left}
+  .balrow label{flex:1;font-size:17px;font-weight:600;min-width:0}
+  .balrow label small{display:block}
+  .box,#bal{background:var(--well);border:1.5px solid var(--edge);border-radius:16px;color:var(--text);
+       -webkit-appearance:none;appearance:none;font-variant-numeric:tabular-nums;min-width:0;width:100%}
+  #bal{width:150px;flex:none;padding:12px 14px;font-size:23px;font-weight:700;text-align:right}
+  #bal.old{border-color:var(--pop)}
+  .box{padding:11px 14px;font-size:18px;font-weight:600;min-height:48px;text-align:right}
+  .box.words{text-align:left;font-weight:400}
+  .box::placeholder,#bal::placeholder{color:var(--dim);opacity:1;font-weight:400}
+  #bal::placeholder{font-size:17px}
+  .box:focus,#bal:focus{outline:none;border-color:var(--pop);box-shadow:0 0 0 3px color-mix(in srgb,var(--pop) 28%,transparent)}
+  input[type=date].box{text-align:center;font-size:16.5px;display:block;min-height:48px;padding:11px 6px}
+  input[type=date]::-webkit-date-and-time-value{text-align:center;margin:0;min-height:1.3em}
+  textarea.box{text-align:left;font:16px/1.4 ui-monospace,monospace;resize:vertical}
+  .btn{border:1.5px solid var(--edge);border-radius:16px;padding:11px 14px;min-height:50px;font-weight:700;font-size:16.5px;line-height:1.25;background:var(--tile);color:var(--text)}
+  .btn.go,.btn.on{background:var(--pop);border-color:var(--pop);color:var(--on)}
+  .btn.dash{background:none;border-style:dashed;color:var(--pop);width:100%;margin-top:10px}
+  .btn.pill{border-radius:99px;padding:9px 17px;min-height:46px;font-size:16px;white-space:nowrap;flex:none}
+  .btn.wide{width:100%}
+  .btn.link{background:none;border:0;padding:10px 4px;min-height:44px;font-weight:600;font-size:16px;color:var(--pop);text-align:left}
+  .btn.wide.link{text-align:center}
+  .btn.quiet{color:var(--dim);font-weight:400;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+  .btn,.fold,.row .ic{transition:transform .12s,opacity .12s}
+  .btn:active,.fold:active{transform:scale(.97);opacity:.85}
+  .row:active .ic{transform:scale(.9)}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ends{display:flex;justify-content:space-between;gap:10px}
+  .note{font-size:15px;line-height:1.45;color:var(--dim)}
+  .note.mid{text-align:center;margin-top:12px;text-wrap:balance}
+  .note:empty{display:none}
+  .note.bad{color:var(--bad)}
+  .note.sofar{padding:10px 2px 4px}
+  #partnerNote{margin-top:2px}
+  .lab{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:10px}
+  .lab small{display:block}
+  .form{display:grid;gap:10px;margin-bottom:18px}
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;background:var(--well);border:1.5px solid var(--edge);border-radius:16px;padding:3px}
+  .seg button{border:0;background:none;border-radius:12px;min-height:44px;padding:8px 4px;font-size:15.5px;font-weight:600;color:var(--dim)}
+  .seg button.on{background:var(--pop);color:var(--on)}
+  .fl{margin-bottom:14px} #foodRow{margin-bottom:-10px}
+  .fl .r{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .fl .r>span:last-child{text-align:right}
+  .fl b{font-size:21px;font-variant-numeric:tabular-nums}
+  .m{height:9px;border-radius:99px;background:var(--track);margin-top:6px;overflow:hidden}
+  .m i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--pop2),var(--pop));transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .row{display:grid;grid-template-columns:36px 42px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:62px;padding:8px 0;cursor:pointer}
+  .row + .row{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+  .row .d{text-align:center;font-size:13.5px;line-height:1.15;color:var(--dim)}
+  .row .d b{display:block;font-size:20px;line-height:1.1;color:var(--text)}
+  .row .ic{width:42px;height:42px;border-radius:14px;background:var(--tile);display:grid;place-items:center;font-size:21px;line-height:1}
+  .row .k{font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+  .row .k small,.row .v small{display:block;margin-top:2px}
+  .row .v{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+  .row .v small{font-size:13.5px}
+  .row.skip .nm,.row.skip .v{text-decoration:line-through;color:var(--dim)}
+  .row.gone .ic,.row.skip .ic{opacity:.6}
+  .row.stay.gone .nm,.row.stay.gone .v{color:var(--dim)}
+  .row.flash{animation:flash 2.2s ease-out}
+  .up.hidelater .later,.up.hidegone .row.gone:not(.stay),.up.hideoff .row.skip:not(.stay){display:none}
+  .endline{display:grid;grid-template-columns:36px 42px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:66px;padding:10px 0 4px;
+       border-top:1px solid var(--line);margin-top:2px}
+  .fold + .endline{border-top:0}
+  .endline .ic{grid-column:2;font-size:27px;text-align:center;line-height:1}
+  .endline .k{font-weight:700;line-height:1.25}
+  .endline .k small{display:block;margin-top:2px}
+  .ring{position:relative;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap;padding:9px 12px;margin-right:-6px}
+  .ring svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:var(--pink);stroke-width:2.5;stroke-linecap:round}
+  .ring path{vector-effect:non-scaling-stroke}
+  .ln{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:46px;padding:9px 0;text-align:left}
+  .ln + .ln{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+  .ln>span:first-child{min-width:0;overflow-wrap:anywhere}
+  .ln .v{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+  .ln small{display:block}
+  .ln.tot{min-height:0;padding:4px 0} .ln.tot .v{font-size:21px}
+  .big .v{font-size:21px}
+  .grp{font-size:16px;color:var(--pop);padding:18px 0 2px}
+  .fold{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:12px;width:100%;min-height:50px;margin-top:10px;
+        padding:12px 15px;border:0;border-radius:16px;background:var(--card2);font-size:16.5px;font-weight:600;line-height:1.3;text-align:left}
+  .fold.first{margin-top:0}
+  .fold span{color:var(--dim);font-weight:400}
+  .fold::after{content:"";width:9px;height:9px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-5px 3px 0 0;flex:none;transition:transform .2s}
+  .fold[aria-expanded=true]::after{transform:rotate(-135deg);margin-top:5px}
+  #sendBox{margin-top:12px}
+  #sentSome{margin-top:8px}
+  .ed{display:grid;gap:10px;background:var(--card2);border-radius:20px;padding:14px;margin:4px 0 10px}
+  .ed.open{animation:open .22s ease-out}
+  .notice{background:var(--card2);color:var(--text);border:1.5px solid var(--edge);border-radius:20px;padding:14px 16px;margin-bottom:12px;text-align:left;font-size:16px;line-height:1.45}
+  .notice b{color:var(--pop)}
+  #news{display:flex;align-items:center;gap:14px}
+  #news span{flex:1}
+  .job{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 0;border:0;background:none;text-align:left;font-size:17px;line-height:1.3}
+  .job + .job{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+  .job i{width:28px;height:28px;border-radius:50%;border:2px solid var(--pop);flex:none;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:16px;color:var(--on)}
+  .job.done{color:var(--dim)} .job.done i{background:var(--pop)}
+  #balSuggest{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:5;max-width:460px;margin:0 auto;
+       background:var(--card2);border:1.5px solid var(--pop);border-radius:24px;padding:16px;box-shadow:0 14px 44px rgba(0,0,0,.45);
+       text-align:left;animation:up .5s cubic-bezier(.2,.8,.2,1)}
+  #balSuggest.fresh{position:static;margin-top:14px;box-shadow:none;animation:none}
+  #balSuggestWhy{font-size:17px;line-height:1.42;color:var(--text);margin-bottom:12px}
+  .offerpair{display:flex;flex-wrap:wrap;gap:10px}
+  .offerpair .btn{flex:1 1 auto;white-space:nowrap}
+  #undoBar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:5;max-width:440px;margin:0 auto;
+       display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 10px 10px 18px;border-radius:26px;
+       background:var(--text);color:var(--bg);font-size:16px;font-weight:600;line-height:1.3;box-shadow:0 12px 36px rgba(0,0,0,.4);animation:up .25s cubic-bezier(.2,.8,.2,1)}
+  #undoBar small{display:block;color:inherit;opacity:.82}
+  #undoBar .btn{background:var(--bg);color:var(--text);border:0}
+  .due{display:block;margin-top:8px;background:var(--pop);border-color:var(--pop);color:var(--on)}
+  .pad{height:0} body:has(#undoBar:not([style*=none])) .pad{height:110px} .offer .pad{height:340px}
+  .ed{scroll-margin:70px 0 90px} .offer .ed{scroll-margin-bottom:calc(env(safe-area-inset-bottom) + 225px)}
+  #undoBar>span{min-width:0;overflow-wrap:anywhere} #balSuggestWhy,#safeSub,#goStop,#undoLast,#undoIn{overflow-wrap:anywhere}
+  @keyframes up{0%{visibility:hidden;transform:translateY(26px);opacity:0}45%{visibility:hidden;transform:translateY(26px);opacity:0}}
+  @keyframes open{from{opacity:0;transform:translateY(-8px)}}
+  @keyframes flash{0%,55%{background:color-mix(in srgb,var(--pop) 30%,transparent);border-radius:16px}}
+  .chk{-webkit-appearance:none;appearance:none;width:32px;height:32px;margin:0;border:2px solid var(--pop);border-radius:11px;background:var(--well);flex:none;display:grid;place-items:center}
+  .chk:checked{background:var(--pop);border-color:var(--pop)}
+  .chk:checked::after{content:"";width:8px;height:15px;border:solid var(--on);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(42deg)}
+  .tick{display:flex;align-items:center;gap:12px;min-height:54px;font-size:17px;cursor:pointer}
+  .perch{position:absolute;right:30px;bottom:100%;width:52px;height:34px;margin-bottom:-1px;display:none;pointer-events:none;overflow:visible}
+  [data-look=midnight] .p1,[data-look=thistle] .p2,[data-look=candle] .p3,[data-look=spell] .p4{display:block}
+  .looks{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:4px 0 14px}
+  .looks button{border:0;background:none;padding:8px 2px;min-width:60px;font-size:13.5px;color:var(--dim)}
+  .looks i{display:block;width:38px;height:38px;margin:0 auto 6px;border-radius:50%;border:2px solid var(--edge)}
+  .looks button.on{color:var(--text);font-weight:700} .looks button.on i{outline:3px solid var(--pop);outline-offset:2px}
+  .foot{text-align:center;color:var(--dim);font-size:14.5px;margin-top:16px;line-height:1.5}
+  .foot .btn{text-align:center}
+  [data-look=quiet] .row .ic,[data-look=quiet] .endline .ic,[data-look=quiet] #hello,[data-look=quiet] .full #moon{filter:none}
+  [data-look=quiet] .row .ic,[data-look=quiet] .endline .ic,[data-look=quiet] #hello{display:none}
+  [data-look=quiet] .row{grid-template-columns:36px minmax(0,1fr) auto}
+  [data-look=quiet] .endline{grid-template-columns:minmax(0,1fr) auto}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script id="look0">try{var L=localStorage.getItem("spare:look");if(L)document.documentElement.setAttribute("data-look",L)}catch(e){}</script>
+</head><body>
+<div class="clock"></div>
+<header class="top" id="top">
+  <div class="brand">
+    <svg id="moon" viewBox="-20 -20 40 40" aria-hidden="true"><circle class="off" r="17"/><path id="moonlit" d=""/></svg>
+    <div><h1>Spare</h1><small id="hello" style="display:none"></small></div>
+  </div>
+  <div class="pay" id="nextPay"><b id="payDays"></b><span id="payWhen"></span></div>
+</header>
+<div class="notice" id="news" style="display:none"><span id="newsText"></span><button id="newsOk" class="btn pill">OK</button></div>
+<section class="card" id="payCard" style="display:none">
+  <div class="head"><h2>Payday's three jobs</h2><button id="payHide" class="btn link quiet">Hide this</button></div>
+  <div id="payJobs"></div>
+</section>
+<section class="card hero">
+  <div class="l" id="safeLabel">Safe to spend</div>
+  <div class="n" id="safe">&mdash;</div>
+  <div class="sub" id="safeSub"></div>
+  <div class="s" id="safeNote"></div>
+  <div class="pace" id="paceBox">
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="paceRow"><span id="paceL"></span><span id="paceR"></span></div>
+  </div>
+  <div class="balrow">
+    <label for="bal">Balance<small id="balWhen"></small></label>
+    <button id="balNeg" class="btn link quiet" style="display:none"></button>
+    <input id="bal" type="text" inputmode="decimal" autocomplete="off" placeholder="type it in">
+  </div>
+  <div id="balSuggest" role="status" style="display:none">
+    <div id="balSuggestWhy"></div>
+    <div class="offerpair"><button id="balYes" class="btn go"></button>
+      <button id="balNo" class="btn"></button></div>
+    <button id="undoIn" class="btn link wide" style="display:none">That's wrong, undo it</button>
+  </div>
+  <button class="fold" id="whyHead" aria-expanded="false">Where that comes from</button>
+  <div id="whyBox" style="display:none"></div>
+</section>
+<section class="card" id="foodCard">
+  <svg class="perch p1" viewBox="0 0 52 34" aria-hidden="true"><path d="M37 32c8 1 12-3 10-8-1-3-4-3-5-1" fill="none" stroke="#0a0612" stroke-width="3.4" stroke-linecap="round"/><path d="M12 34c-1-9 3-16 11-17 10-1 16 7 16 17z" fill="#0a0612"/><path d="M7 2l6 5h9l6-5v10c0 6-4 10-10.5 10S7 18 7 12z" fill="#0a0612"/><path d="M7 12V2l6 5h9l6-5v10M39 34c0-8-4-14-11-16" fill="none" stroke="#8d6fc9" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="13.5" cy="13" rx="1.9" ry="2.3" fill="#e6d3ff"/><ellipse cx="21.5" cy="13" rx="1.9" ry="2.3" fill="#e6d3ff"/><path d="M16.5 16.5h2l-1 1.2z" fill="#ff9ecb"/></svg>
+  <svg class="perch p2" viewBox="0 0 52 34" aria-hidden="true"><path d="M26 34V20" stroke="#4c8a66" stroke-width="3" stroke-linecap="round"/><path d="M26 32c-6 0-11-3-13-9 6 0 11 3 13 9zM26 29c6-1 10-4 11-9-6 0-10 3-11 9z" fill="#69ab86"/><path d="M17 2l3 4 2-5 4 5 4-5 2 5 3-4-2 10H19z" fill="#9a6be2"/><path d="M19.5 11h13c1 6-2 10-6.5 10s-7.5-4-6.5-10z" fill="#4c8a66"/><path d="M21 14l3 3 2-3 2 3 3-3" fill="none" stroke="#8fd0aa" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg class="perch p3" viewBox="0 0 52 34" aria-hidden="true"><circle cx="26" cy="9" r="13" fill="#ffb27a" opacity=".16"/><path d="M26 1c3 4 4 6 4 8.5a4 4 0 0 1-8 0C22 7 23 5 26 1z" fill="#ffc46b"/><path d="M26 5.5c1.5 2 2 3 2 4.2a2 2 0 0 1-4 0c0-1.2.5-2.2 2-4.2z" fill="#fff3cf"/><path d="M20 16c0-1 1-2 2-2h8c1 0 2 1 2 2v13H20z" fill="#fdeedd"/><path d="M20 17c1 0 1 4 2.5 4S24 18 25 18s1 6 2.5 6 1-7 2.5-7 1 3 2 3v-4c0-1-1-2-2-2h-8c-1 0-2 1-2 2z" fill="#fff8ee"/><path d="M13 28h26c0 4-5 6-13 6s-13-2-13-6z" fill="#c08f5d"/><circle cx="41" cy="29" r="3" fill="none" stroke="#c08f5d" stroke-width="2"/></svg>
+  <svg class="perch p4" viewBox="0 0 52 34" aria-hidden="true"><path d="M21 8h10v3c5 2 8 6 8 11 0 8-5 12-13 12s-13-4-13-12c0-5 3-9 8-11z" fill="#8ee6c4" fill-opacity=".18"/><path d="M14 23c4-2 8 2 12 0s8-2 12 0c0 7-4 10-12 10s-12-3-12-10z" fill="#b48cf0"/><path d="M21 8h10v3c5 2 8 6 8 11 0 8-5 12-13 12s-13-4-13-12c0-5 3-9 8-11z" fill="none" stroke="#8ee6c4" stroke-width="1.5"/><path d="M20 3c0-1 1-2 2-2h8c1 0 2 1 2 2v5H20z" fill="#b5855a"/><path d="M26 13l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z" fill="#fff6cf"/><g fill="#eafff6"><circle cx="20" cy="28" r="1"/><circle cx="25" cy="30" r="1"/><circle cx="31" cy="27.5" r="1"/></g></svg>
+  <div class="head"><div><h2 id="foodHead">Food this week</h2><small id="foodWeek"></small></div>
+    <button id="foodBtn" class="btn go pill">+ Food shop</button></div>
+  <div id="foodForm" class="form" style="display:none"></div>
+  <div id="foodRow"><div id="foodLeft"></div><div id="hhRow"><div id="hhLeft"></div></div></div>
+</section>
+<section class="card" id="partnerCard">
+  <h2 id="partnerHead"></h2>
+  <div class="note" id="partnerNote"></div>
+  <label class="tick" id="partnerRow">
+    <input type="checkbox" id="paidPartner" class="chk">
+    <span>I've sent <span id="partnerName"></span> <span id="partnerWord">his</span> <b id="partnerAmt"></b></span>
+  </label>
+  <button id="sentSome" class="btn link" style="display:none">I've sent some of it</button>
+  <div class="ed" id="paidAsk" style="display:none">
+    <div class="note" id="paidAskSays"></div>
+    <div class="lab"><input id="paidAmtIn" class="box" type="text" inputmode="decimal" autocomplete="off"
+      placeholder="0.00" aria-label="How much"><button id="paidAmtGo" class="btn go">Save</button></div>
+    <div class="note bad" id="paidAskMsg"></div>
+  </div>
+  <button class="fold" id="hisHead" aria-expanded="false">Where that comes from</button>
+  <div id="hisBox" style="display:none"></div>
+</section>
+<section class="card">
+  <div class="head"><h2>Coming up</h2><span class="x" id="upSum"></span></div>
+  <div class="up" id="upcoming"></div>
+  <div id="addBox"></div>
+  <div class="note mid">Something cancelled, moved, or a different amount? Tap it.</div>
+</section>
+<section class="card" id="monthCard">
+  <div class="head"><h2>This month's money</h2><span class="x" id="cycle"></span></div>
+  <div class="ln big"><span>Your share<small>what's yours after the bills</small></span><span class="v" id="herSpare"></span></div>
+  <div class="ln big"><span><span id="partnerName2"></span>'s share<small>what's his after the bills</small></span><span class="v" id="hisSpare"></span></div>
+  <div class="ln" id="carryRow" style="cursor:pointer"><span class="k"></span><span class="v pos" id="carry"></span></div>
+  <div class="ed" id="carryEdit" style="display:none">
+    <div class="seg"><button id="cPlus" class="on">Left over</button><button id="cMinus">Overspent</button></div>
+    <div class="lab"><input id="cAmt" class="box" type="text" inputmode="decimal" autocomplete="off"
+      placeholder="0.00" aria-label="Carried over"><button id="cSave" class="btn go">Save</button></div>
+    <div class="note bad" id="cMsg"></div>
+  </div>
+  <button class="fold" id="sumsHead" aria-expanded="false">The rest of the sums</button>
+  <div id="sumsBox" style="display:none">
+    <div class="ln"><span>Bills you share<small>with only your own part of the rent in it</small></span><span class="v" id="bills"></span></div>
+    <div class="ln"><span>Still to go out before payday<small>everything in Coming up</small></span><span class="v" id="toGo"></span></div>
+    <div class="ln"><span>Still to come in</span><span class="v pos" id="toCome"></span></div>
+  </div>
+</section>
+<section class="card" id="sendCard">
+  <button class="fold first" id="changed"></button>
+  <div id="changeList" style="display:none"></div>
+  <div id="sendBox" style="display:none">
+    <button id="mailBtn" class="btn wide">Send changes to Seph</button>
+    <div class="note mid">It opens an email with it all written out. I read that mailbox, so it gets to me even
+      when we're not talking.</div>
+    <button id="copyBtn" class="btn link quiet wide">Or just copy it</button>
+  </div>
+</section>
+<div class="looks" id="looks" role="group" aria-label="How the app looks"></div>
+<div class="foot" id="foot"></div>
+<div id="updateBox"></div>
+<div class="pad"></div>
+<div id="undoBar" role="status" style="display:none"><span><span id="undoWhat"></span><small id="undoDid"></small></span>
+  <button id="undoBtn" class="btn pill">Undo</button></div>
+<script>
+let R = null;
+let D = null;
+function ymd(d){ return d.toISOString().slice(0,10); }
+function mkUTC(y,m,day){ return new Date(Date.UTC(y,m-1,day)); }
+function addDays(d,n){ return new Date(d.getTime()+n*86400000); }
+function pyDow(d){ return (d.getUTCDay()+6)%7; }
+function monthDay(y,m,day){
+  let dd = day;
+  while (dd > 0) {
+    const d = mkUTC(y,m,dd);
+    if (d.getUTCMonth() === m-1) return d;
+    dd--;
+  }
+  return mkUTC(y,m,1);
+}
+function paydayFor(y,m){
+  let d = monthDay(y,m,9);
+  const w = pyDow(d);
+  if (w >= 5) d = addDays(d, w === 5 ? -1 : -2);
+  return d;
+}
+function currentCycle(today){
+  let ty = today.getUTCFullYear(), tm = today.getUTCMonth()+1;
+  let start = paydayFor(ty, tm);
+  if (start > today) {
+    tm--; if (tm < 1) { tm = 12; ty--; }
+    start = paydayFor(ty, tm);
+  }
+  let y = start.getUTCFullYear(), m = start.getUTCMonth()+2;
+  if (m > 12) { m = 1; y++; }
+  return [start, addDays(paydayFor(y,m), -1)];
+}
+function occurrences(it, frm, to){
+  const out = [], e = it.e, o = it.o;
+  if (e === "m" || e === "mw") {
+    let y = frm.getUTCFullYear(), m = frm.getUTCMonth()+1;
+    for (let i = 0; i < 15; i++) {
+      let d = monthDay(y, m, parseInt(o,10));
+      if (e === "mw") {
+        const w = pyDow(d);
+        if (w >= 5) d = addDays(d, w === 5 ? -1 : -2);
+      }
+      if (d >= frm && d <= to) out.push(d);
+      m++; if (m > 12) { m = 1; y++; }
+    }
+  } else if (e.charAt(0) === "c") {
+    const n = parseInt(e.slice(1),10);
+    let d = addDays(frm, ((parseInt(o,10) - pyDow(frm)) % 7 + 7) % 7);
+    while (out.length < n && d <= to) { out.push(d); d = addDays(d,7); }
+  } else if (e === "w" || e === "f") {
+    const step = e === "w" ? 7 : 14;
+    let d;
+    if (o.length === 10 && o.charAt(4) === "-") {
+      d = new Date(o + "T00:00:00Z");
+      while (d < frm) d = addDays(d, step);
+      while (addDays(d, -step) >= frm) d = addDays(d, -step);
+    } else if (o === "v") {
+      d = frm;
+    } else {
+      d = addDays(frm, ((parseInt(o,10) - pyDow(frm)) % 7 + 7) % 7);
+    }
+    while (d <= to) { if (d >= frm) out.push(d); d = addDays(d, step); }
+  } else if (e === "4") {
+    let d = new Date(o + "T00:00:00Z");
+    while (d > frm) d = addDays(d,-28);
+    while (d < frm) d = addDays(d,28);
+    while (d <= to) { out.push(d); d = addDays(d,28); }
+  } else if (/^d\d+$/.test(e)) {
+    const n = parseInt(e.slice(1), 10);
+    let d = new Date(o + "T00:00:00Z");
+    while (d > frm) d = addDays(d,-n);
+    while (d < frm) d = addDays(d,n);
+    while (d <= to) { out.push(d); d = addDays(d,n); }
+  }
+  let kept = out;
+  if (it.u) {
+    const last = new Date(it.u + "T00:00:00Z");
+    kept = kept.filter(d => d <= last);
+  }
+  if (it.s) {
+    const first = new Date(it.s + "T00:00:00Z");
+    kept = kept.filter(d => d >= first);
+  }
+  return kept;
+}
+function buildModel(R, todayISO){
+  const today = new Date(todayISO + "T00:00:00Z");
+  const cyc = currentCycle(today);
+  const a = cyc[0], b = cyc[1];
+  const cutoff = ymd(a);
+  function windowEvents(a1, b1){
+    const out = [];
+    const add = function(it, sign){
+      occurrences(it, a1, b1).forEach(function(d){
+        const s = ymd(d);
+        if (s >= cutoff) {
+          const ev1 = {d: s, a: sign * it.a, n: it.n};
+          if (it.w) ev1.w = it.w;
+          if (it.h) ev1.h = 1;
+          out.push(ev1);
+        }
+      });
+    };
+    R.bills.forEach(function(it){ add(it, -1); });
+    R.income.forEach(function(it){ add(it, 1); });
+    return out;
+  }
+  let ev = windowEvents(a, b);
+  ev.sort(function(x,y){ return x.d < y.d ? -1 : x.d > y.d ? 1 : y.a - x.a; });
+  let bills = 0, ownE = 0, ownP = 0;
+  R.bills.forEach(function(it){
+    const amt = it.n === "Rent" ? R.rentSplit : it.a;
+    const tot = amt * occurrences(it, a, b).length;
+    if (it.w === "e") ownE += tot;
+    else if (it.w === "a") ownP += tot;
+    else bills += tot;
+  });
+  bills = Math.round(bills*100)/100;
+  ownE = Math.round(ownE*100)/100;
+  ownP = Math.round(ownP*100)/100;
+  const pot = R.hers + R.his, spare = pot - bills;
+  const nameA = (R.income[0] || {}).n, nameB = (R.income[1] || {}).n;
+  const inA = ev.filter(function(e){ return e.n === nameA; })[0];
+  const inB = ev.filter(function(e){ return e.n === nameB; })[0];
+  const fixedFor = {};
+  R.bills.forEach(function(it){ if (it.f) fixedFor[it.n] = it.f; });
+  const owner = {};
+  let herOwn = 0, hisOwn = 0;
+  R.income.forEach(function(it){
+    const t = it.t || "j";
+    owner[it.n] = t;
+    if (t === "e") herOwn += it.a;
+    else if (t === "a") hisOwn += it.a;
+  });
+  return {
+    hers: R.hers, his: R.his, bills: bills, ownE: ownE, ownP: ownP,
+    owner: owner, fixedFor: fixedFor,
+    herJoint: R.hers - herOwn, hisJoint: R.his - hisOwn,
+    herSpare: Math.round((spare * R.hers / pot - ownE) * 100)/100,
+    hisSpare: Math.round((spare * R.his  / pot - ownP) * 100)/100,
+    cycleStart: ymd(a), cycleEnd: ymd(b),
+    inADate:  inA ? inA.d : ymd(a), inAAmount:  inA ? inA.a : 0,
+    inBDate: inB ? inB.d : ymd(b), inBAmount: inB ? inB.a : 0,
+    events: ev,
+    built: R.built, mailTo: R.mailTo, partner: R.partner,
+    carryover: R.carryover
+  };
+}
+function installed(){
+  try {
+    return navigator.standalone === true
+        || (typeof matchMedia === "function"
+            && matchMedia("(display-mode: standalone)").matches);
+  } catch (e) { return false; }
+}
+(function setup(){
+  let frag = location.hash || "";
+  try {
+    const pending = localStorage.getItem("spare:pending");
+    if (pending && frag.indexOf("#r=") !== 0) {
+      frag = "#r=" + pending;
+      localStorage.removeItem("spare:pending");
+    }
+  } catch (e) {   }
+  const oops = (where, e) => alert("Setup failed (" + where + "): "
+                                   + (e && e.message ? e.message : e));
+  let keyIn = null;
+  if (frag.indexOf("#k=") === 0) {
+    try { keyIn = decodeURIComponent(frag.slice(3)); } catch (e) {}
+  }
+  try {
+    const pk = localStorage.getItem("spare:pendingkey");
+    if (!keyIn && pk) { keyIn = pk; }
+    if (keyIn) localStorage.removeItem("spare:pendingkey");
+  } catch (e) {}
+  if (keyIn) {
+    if (/^[A-Za-z0-9_-]{42,44}$/.test(keyIn)) {
+      try { localStorage.setItem("spare:key", keyIn); } catch (e) {}
+      try {
+        history.replaceState(null, "", location.pathname + location.search);
+      } catch (e) {}
+      frag = "";
+    } else {
+      alert("That setup code does not look like a key. Copy the whole thing "
+            + "and try again.");
+    }
+  }
+  const readRules = payload => {
+    const parts = payload.split("~");
+    if (parts.length !== 3) {
+      throw new Error("this code has " + parts.length + " sections, not 3 - it "
+                    + "looks cut short or joined up. Copy it again.");
+    }
+    const f = parts[0].split(",");
+    if (f.length !== 7) {
+      throw new Error(f.length > 10
+        ? "this is an old-style setup code. Scan the NEW QR on the setup page "
+          + "(refresh it first), copy that one, and paste it here."
+        : "this code looks cut short - it has " + f.length + " fields where the "
+          + "first section needs 7. Copy the whole thing and try again.");
+    }
+    for (let i = 0; i < 4; i++) {
+      if (!isFinite(+f[i])) throw new Error("field " + (i+1) + " is not a number.");
+    }
+    const rows = (chunk, what) => {
+      const wide = what === "income";
+      const got = (chunk ? chunk.split(";") : []).map(r => {
+        const p = r.split(",");
+        if (p.length < 4 || p.length > (wide ? 5 : 9)) {
+          throw new Error("a " + what + " line has " + p.length
+                        + " fields, not 4 to " + (wide ? 5 : 9) + ".");
+        }
+        if (!isFinite(+p[1])) throw new Error("a " + what + " amount is not a number.");
+        const row = {n: p[0].split("_").join(" "), a: +p[1], e: p[2], o: p[3]};
+        if (p.length >= 5) {
+          if (wide) row.t = p[4] || "j";
+          else if (p[4] !== "" && isFinite(+p[4])) row.f = +p[4];
+        } else if (wide) {
+          row.t = "j";
+        }
+        if (!wide && p.length >= 6 && /^\d{4}-\d{2}-\d{2}$/.test(p[5])) {
+          row.u = p[5];
+        }
+        if (!wide && p.length >= 7 && (p[6] === "e" || p[6] === "a")) {
+          row.w = p[6];
+        }
+        if (!wide && p.length >= 8 && /^\d{4}-\d{2}-\d{2}$/.test(p[7])) {
+          row.s = p[7];
+        }
+        if (!wide && p.length === 9 && p[8] === "1") {
+          row.h = 1;
+        }
+        return row;
+      });
+      if (!got.length) throw new Error("there are no " + what + " lines in this code.");
+      return got;
+    };
+    return {
+      hers: +f[0], his: +f[1], rentSplit: +f[2], carryover: +f[3],
+      partner: f[4], mailTo: f[5], built: f[6],
+      bills: rows(parts[1], "bill"), income: rows(parts[2], "income")
+    };
+  };
+  const finish = rules => {
+    R = rules;
+    localStorage.setItem("spare:rules", JSON.stringify(R));
+    if (installed()) {
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+  };
+  if (frag.indexOf("#r=") === 0) {
+    try {
+      const raw = decodeURIComponent(frag.slice(3));
+      const parsed = readRules(raw);
+      try { localStorage.setItem("spare:code", raw); } catch (e) {}
+      try { localStorage.removeItem("spare:pending"); } catch (e) {}
+      finish(parsed);
+    } catch (e) {
+      try { localStorage.removeItem("spare:pending"); } catch (x) {}
+      oops("setup code", e);
+    }
+  }
+  if (!R) {
+    try {
+      const saved = localStorage.getItem("spare:rules");
+      if (saved) R = JSON.parse(saved);
+    } catch (e) { oops("saved setup", e); }
+  }
+  if (R) {
+    try { localStorage.setItem("spare:rules", JSON.stringify(R)); } catch (e) {}
+  }
+  if (!R) {
+    try {
+      const legacy = localStorage.getItem("spare:model");
+      if (legacy) { D = JSON.parse(legacy); D.stale = true; }
+    } catch (e) {}
+  }
+})();
+if (R && !D) {
+  try {
+    D = buildModel(R, today());
+  } catch (e) {
+    alert("Could not work out this month's schedule: " + (e.message || e));
+  }
+}
+if (!D) {
+  document.body.innerHTML =
+    '<div style="max-width:520px;margin:0 auto;padding-top:18px">'
+    + '<div class="brand" style="justify-content:center;margin-bottom:18px;color:var(--top)"><h1>Spare</h1></div>'
+    + '<div class="card form"><p style="font-weight:400">Not set up on this device yet. Paste your setup '
+    + 'code below &mdash; copy it from the setup page in Safari, then tap Paste.</p>'
+    + '<textarea id="codeIn" class="box" rows="4" placeholder="paste the setup code here"></textarea>'
+    + '<div class="pair"><button id="pasteBtn" class="btn">Paste</button>'
+    + '<button id="goBtn" class="btn go">Set up</button></div>'
+    + '<p id="codeMsg" class="note bad"></p>'
+    + '<p class="note" style="font-weight:400">Nothing is stored anywhere but on this phone.</p></div></div>';
+  const field = document.getElementById("codeIn");
+  const msg = document.getElementById("codeMsg");
+  document.getElementById("pasteBtn").addEventListener("click", () => {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(t => { field.value = t; },
+        () => { msg.textContent = "Your phone would not hand over the clipboard "
+                                + "- hold down in the box and tap Paste instead."; });
+    } else {
+      msg.textContent = "Hold down in the box above and tap Paste.";
+    }
+  });
+  document.getElementById("goBtn").addEventListener("click", () => {
+    const raw = (field.value || "").trim();
+    if (!raw) { msg.textContent = "Nothing in the box yet."; return; }
+    const kraw = raw.indexOf("#k=") >= 0 ? raw.slice(raw.indexOf("#k=") + 3) : raw;
+    if (/^[A-Za-z0-9_-]{42,44}$/.test(kraw)) {
+      localStorage.setItem("spare:pendingkey", kraw);
+      location.reload();
+      return;
+    }
+    const code = raw.indexOf("#r=") >= 0 ? raw.slice(raw.indexOf("#r=") + 3) : raw;
+    try {
+      localStorage.setItem("spare:pending", code);
+      location.hash = "#r=" + code;
+      location.reload();
+    } catch (e) {
+      msg.textContent = "That code did not work: " + (e.message || e);
+    }
+  });
+  let hasKey = null;
+  try { hasKey = localStorage.getItem("spare:key"); } catch (e) {}
+  if (hasKey) {
+    const note = document.getElementById("codeMsg");
+    if (note) note.textContent = "Setup key received - fetching your figures...";
+    window.__rulesReady = refreshRules();
+    window.__rulesReady.then(function (r) {
+      if (note && r && r.indexOf("failed") === 0) {
+        note.textContent = /operation|decrypt|cipher/i.test(r)
+          ? "Could not open your figures with that key. Copy the whole thing again and paste it here."
+          : "Could not fetch your figures (" + r.slice(8) + "). If you have signal, try opening the app again.";
+      }
+    });
+  }
+  throw new Error("no model");
+}
+const P = (D.partner || 'your partner');
+const K = "spare:" + D.cycleStart;
+const GBP = new Intl.NumberFormat("en-GB", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const gbp = n => (n<0?"−":"") + "£" + GBP.format(Math.abs(n));
+const dayIn = o => {
+  const f = new Intl.DateTimeFormat("en-GB", o);
+  return d => { const x = new Date(d + "T00:00:00"); return isNaN(x) ? "Invalid Date" : f.format(x); };
+};
+function today(){
+  try {
+    return new Date().toLocaleDateString("en-CA", {timeZone: "Europe/London"});
+  } catch (e) {
+    return new Date().toISOString().slice(0,10);
+  }
+}
+const esc = s => String(s == null ? "" : s)
+  .split("&").join("&amp;").split("<").join("&lt;").split(">").join("&gt;")
+  .split('"').join("&quot;");
+const nice  = dayIn({day:"numeric", month:"short"});
+const long  = dayIn({day:"numeric", month:"long"});
+const wday  = dayIn({weekday:"short"});
+const wlong = dayIn({weekday:"long"});
+const mon3  = dayIn({month:"short"});
+const dnum  = d => String(+d.slice(8));
+const $ = id => document.getElementById(id);
+const pennies = n => Math.round(n * 100) / 100;
+const roundP = n => gbp(n).replace(/\.00$/, "");
+const listOf = l => l.length < 2 ? (l[0] || "") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1];
+let fingerAt = 0;
+if (document.body && document.body.addEventListener) {
+  document.body.addEventListener("pointerdown", function(){ fingerAt = Date.now(); }, true);
+}
+const soon = fn => { if (Date.now() - fingerAt < 900) setTimeout(fn, 0); else fn(); };
+let stay = {};
+const isShop = e => !!(e.extra && (e.f || (extras[+String(e.i).slice(1)] || {}).f));
+const niceY = d => nice(d) + (d.slice(0, 4) !== D.cycleEnd.slice(0, 4) ? " " + d.slice(0, 4) : "");
+const nextPayday = () => ymd(addDays(new Date(D.cycleEnd + "T00:00:00Z"), 1));
+function icOf(e){
+  if (e.extra) return isShop(e) && e.w === "j" ? "\u{1F9FB}" : picFor(e.n);
+  return (R && R.pics && R.pics[e.n]) || (e.a > 0 || e.orig > 0 ? "\u{1F4B0}" : "\u{1F9FE}");
+}
+function shown(e){
+  if (e.h) return "Household";
+  const hh = (R && R.bills || []).filter(function(b){ return b.h; })[0];
+  if (hh && String(e.n).indexOf(hh.n) === 0) return "Household" + String(e.n).slice(hh.n.length);
+  if (isShop(e)) return e.w === "j" ? "Household shop" : e.w === "a" ? P + "'s food shop" : "Food shop";
+  return e.n;
+}
+const cameTo = e => e.foodShrunk ? e.foodBudget : Math.abs(e.a);
+const PICS = [[/food|shop|snack|milk|bread/i, "\u{1F6D2}"], [/present|gift|birthday|xmas|christmas/i, "\u{1F381}"],
+  [/vet|cat|pet|litter/i, "\u{1F43E}"], [/refund|cashback|sold|back/i, "\u{1F4B0}"],
+  [/taxi|cab|train|bus|lift/i, "\u{1F695}"], [/pizza|takeaway|chippy|dinner|lunch|meal/i, "\u{1F355}"],
+  [/book|kindle/i, "\u{1F4DA}"], [/game/i, "\u{1F3AE}"], [/dress|top|clothes|shoes|pyjama/i, "\u{1F457}"],
+  [/candle/i, "\u{1F56F}\uFE0F"], [/tattoo/i, "\u{1F58B}\uFE0F"], [/owe/i, "\u{1F91D}"], [/flower/i, "\u{1F337}"],
+  [/ticket|cinema|theatre|gig/i, "\u{1F39F}\uFE0F"], [/pill|medic|chemist|tablet/i, "\u{1F48A}"]];
+function picFor(name){
+  const hit = PICS.filter(function(p){ return p[0].test(name || ""); })[0];
+  return hit ? hit[1] : "\u2728";
+}
+function moonPath(f, r){
+  const x = (r * Math.abs(1 - 2 * f)).toFixed(2);
+  return "M0 " + (-r) + "A" + r + " " + r + " 0 0 1 0 " + r
+       + "A" + x + " " + r + " 0 0 " + (f < 0.5 ? 0 : 1) + " 0 " + (-r) + "Z";
+}
+const draft = k => { try { return JSON.parse(localStorage.getItem("spare:ui:" + k)) || {}; } catch (e) { return {}; } };
+const keepDraft = (k, v) => {
+  try {
+    if (v && Object.keys(v).some(function(x){ return v[x]; })) localStorage.setItem("spare:ui:" + k, JSON.stringify(v));
+    else localStorage.removeItem("spare:ui:" + k);
+  } catch (e) {}
+};
+(function sweep(){
+  try {
+    const keep = {};
+    keep[K] = 1;
+    const p = D.cycleStart.split("-");
+    let py = +p[0], pm = +p[1] - 1;
+    if (pm < 1) { pm = 12; py--; }
+    keep["spare:" + ymd(paydayFor(py, pm))] = 1;
+    keep["spare:" + ymd(addDays(new Date(D.cycleEnd + "T00:00:00Z"), 1))] = 1;
+    const doomed = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      const m = k && k.match(/^(spare:\d{4}-\d{2}-\d{2}):/);
+      if (m && !keep[m[1]]) doomed.push(k);
+    }
+    doomed.forEach(function(k){ localStorage.removeItem(k); });
+  } catch (e) {   }
+})();
+const load = k => { try { return JSON.parse(localStorage.getItem(K+":"+k)) } catch(e){ return null } };
+const save = (k,v) => localStorage.setItem(K+":"+k, JSON.stringify(v));
+let edits = load("edits") || {};
+let extras = load("extras") || [];
+function sentLog(){ const l = load("sentLog"); return Array.isArray(l) ? l : []; }
+function saveSentLog(l){
+  save("sentLog", l);
+  const sum = Math.round(l.reduce(function(s, x){ return s + (+x.a || 0); }, 0) * 100) / 100;
+  save("paidAmt", l.length ? sum : null);
+}
+function addSent(a, how){
+  const l = sentLog();
+  const id = l.reduce(function(m, x){ return Math.max(m, x.id || 0); }, 0) + 1;
+  l.push({id: id, d: today(), a: Math.round(a * 100) / 100, how: how});
+  saveSentLog(l);
+  return id;
+}
+(function migrateSent(){
+  if (load("sentLog") !== null) return;
+  const old = load("paidAmt");
+  if (typeof old === "number") save("sentLog", [{id: 1, d: null, a: old, how: "start"}]);
+})();
+(function migrateEdits(){
+  const numeric = Object.keys(edits).filter(function(k){ return /^\d+$/.test(k); });
+  if (!numeric.length) return;
+  numeric.forEach(function(k){
+    const e = (D && D.events || [])[+k];
+    if (e) {
+      const key = e.d + "|" + e.n;
+      if (!edits[key]) edits[key] = edits[k];
+    }
+    delete edits[k];
+  });
+  try { save("edits", edits); } catch (err) {}
+})();
+(function repairEarlyRollover(){
+  if (!D || !D.cycleEnd) return;
+  const nextStart = ymd(addDays(new Date(D.cycleEnd + "T00:00:00Z"), 1));
+  const NK = "spare:" + nextStart + ":";
+  const POISON = ["carry", "carryFrom", "leftover", "paceFrom", "suggest",
+                  "balStale", "paid", "paidAmt", "bal", "balOn"];
+  let ls;
+  try { ls = localStorage; } catch (e) { return; }
+  const raw = function(k){ return ls.getItem(NK + k); };
+  const any = POISON.some(function(k){ return raw(k) !== null; })
+              || raw("edits") !== null;
+  if (!any) return;
+  try {
+    POISON.concat(["edits"]).forEach(function(k){
+      const v = raw(k);
+      if (v !== null && ls.getItem(NK + "early-backup:" + k) === null) {
+        ls.setItem(NK + "early-backup:" + k, v);
+      }
+    });
+    let nb = null, nbOn = null;
+    try { nb = JSON.parse(raw("bal")); nbOn = JSON.parse(raw("balOn")); } catch (e) {}
+    const hereOn = load("balOn");
+    if (nb !== null && nbOn && (!hereOn || nbOn > hereOn)) {
+      save("bal", nb); save("balOn", nbOn);
+    }
+    let ne = null;
+    try { ne = JSON.parse(raw("edits")); } catch (e) {}
+    if (ne && typeof ne === "object") {
+      let moved = 0;
+      const keep = {};
+      Object.keys(ne).forEach(function(k){
+        const d = String(k).split("|")[0];
+        if (/^\d{4}-\d{2}-\d{2}$/.test(d) && d <= D.cycleEnd) {
+          if (!edits[k]) { edits[k] = ne[k]; moved++; }
+        } else {
+          keep[k] = ne[k];
+        }
+      });
+      if (moved) save("edits", edits);
+      if (Object.keys(keep).length) ls.setItem(NK + "edits", JSON.stringify(keep));
+      else ls.removeItem(NK + "edits");
+    }
+    POISON.forEach(function(k){ ls.removeItem(NK + k); });
+  } catch (err) {}
+})();
+let orphanNote = "";
+let shownChanges = false;
+function rematchEdits(){
+  if (!D || !D.events) return;
+  const live = {};
+  D.events.forEach(function(e){ live[e.d + "|" + e.n] = true; });
+  const orphans = Object.keys(edits).filter(function(k){ return !live[k]; });
+  if (!orphans.length) { orphanNote = ""; return; }
+  const moved = [], lost = [];
+  orphans.forEach(function(k){
+    const name = k.slice(k.indexOf("|") + 1);
+    const hits = D.events.filter(function(e){ return e.n === name; });
+    if (hits.length === 1) {
+      const nk = hits[0].d + "|" + hits[0].n;
+      if (!edits[nk]) { edits[nk] = edits[k]; moved.push(shown({n: name})); renameAsked(function(q){ return q === k ? nk : q; }); }
+      delete edits[k];
+    } else {
+      lost.push(shown({n: name}));
+    }
+  });
+  try { save("edits", edits); } catch (e) {}
+  const bits = [];
+  if (moved.length) {
+    bits.push("Your change to " + moved.join(", ") + " followed it to a new "
+            + "date.");
+  }
+  if (lost.length) {
+    bits.push("Your change to " + lost.join(", ") + " no longer matches "
+            + "anything in this month, so it is not being counted. Check the "
+            + "figures before sending anyone money.");
+  }
+  orphanNote = bits.join(" ");
+}
+try { rematchEdits(); } catch (e) {}
+let openRow = null;
+let openKey = null;
+function editKey(e){ return e.d + "|" + e.n; }
+function emptyEdit(x){
+  return !x || (!x.skip && !x.gone && x.amount == null && !x.date && !x.by);
+}
+function eventsNow(){
+  const fromRules = D.events.map((e,i) => {
+    const ed = edits[editKey(e)] || {};
+    return {i: editKey(e), d: ed.date || e.d,
+            a: ed.skip ? 0
+               : (ed.amount!=null
+                  ? (e.a < 0 ? -Math.abs(ed.amount) : Math.abs(ed.amount))
+                  : e.a),
+            n: e.n, skip: !!ed.skip, edited: ed.amount!=null, moved: !!ed.date,
+            goneOut: !!ed.gone,
+            by: (ed.by && e.n !== "Rent" && e.a < 0) ? ed.by : null,
+            w: (ed.by && e.n !== "Rent" && e.a < 0) ? ed.by : e.w,
+            h: e.h ? 1 : 0,
+            orig: e.a};
+  });
+  const mine = extras.map((x,j) => ({i: "x"+j, d: x.d, a: x.a, n: x.n,
+                                     skip: false, edited: false, moved: false,
+                                     extra: true, orig: x.a,
+                                     goneOut: x.g === 1, notYet: x.g === 0,
+                                     w: (x.w === "j" || x.w === "a") ? x.w : null}))
+                     .filter(x => x.d >= D.cycleStart && x.d <= D.cycleEnd);
+  applyFoodShops(fromRules);
+  return fromRules.concat(mine)
+    .sort((a,b) => a.d < b.d ? -1 : a.d > b.d ? 1 : b.a - a.a);
+}
+function foodOwner(x){
+  if (x.h) return "j";
+  if (x.n === "Food") return "e";
+  if (x.n === P + "'s Food") return "a";
+  return null;
+}
+function hasHousehold(){
+  return !!(R && R.bills && R.bills.some(function(b){ return !!b.h; }));
+}
+function nearestFood(occ, dIso, o){
+  let best = null, bestGap = Infinity;
+  const at = new Date(dIso + "T00:00:00Z");
+  if (o === "j") {
+    occ.forEach(function(x){ if (x.i.split("|")[0] <= dIso) best = x; });
+    return best || occ[0] || null;
+  }
+  occ.forEach(function(x){
+    const gap = Math.abs(new Date(x.i.split("|")[0] + "T00:00:00Z") - at);
+    if (gap < bestGap) { best = x; bestGap = gap; }
+  });
+  return best;
+}
+function foodTags(list, t){
+  const out = {};
+  ["e", "a", "j"].forEach(function(o){
+    const occ = list.filter(function(x){
+      return !x.extra && foodOwner(x) === o && x.orig < 0; })
+      .sort(function(p, q){ return p.i < q.i ? -1 : 1; });
+    let k = -1;
+    if (o === "j") {
+      occ.forEach(function(x, n){ if (x.i.split("|")[0] <= t) k = n; });
+    } else {
+      k = occ.indexOf(nearestFood(occ, t, o));
+    }
+    occ.forEach(function(x, n){
+      if (x.skip) return;
+      const spent = x.foodSpent || 0;
+      const over = Math.round((spent - (x.foodBudget || 0)) * 100) / 100;
+      if (spent > 0.005 && over > 0.005) out[x.i] = "over by " + gbp(over);
+      else if (spent > 0.005 && over > -0.005) out[x.i] = "all spent";
+      else if (n === k + 1) out[x.i] = "next week";
+    });
+  });
+  return out;
+}
+function applyFoodShops(list){
+  const occ = {e: [], a: [], j: []};
+  list.forEach(function(x){
+    const o = foodOwner(x);
+    if (o && x.orig < 0) occ[o].push(x);
+  });
+  occ.j.sort(function(p, q){ return p.i < q.i ? -1 : 1; });
+  if (!occ.e.length && !occ.a.length && !occ.j.length) return;
+  const logged = {};
+  extras.forEach(function(s){
+    if (!s || !s.f || !(s.a < 0)) return;
+    if (s.d < D.cycleStart || s.d > D.cycleEnd) return;
+    const o = s.w === "a" ? "a" : s.w === "j" ? "j" : "e";
+    const tgt = nearestFood(occ[o], s.d, o);
+    if (!tgt) return;
+    logged[tgt.i] = (logged[tgt.i] || 0) - s.a;
+  });
+  list.forEach(function(x){
+    if (!foodOwner(x) || !(x.orig < 0)) return;
+    const spent = Math.round((logged[x.i] || 0) * 100) / 100;
+    x.foodBudget = Math.abs(x.a);
+    x.foodSpent = spent;
+    if (!spent || x.skip) return;
+    x.a = -Math.round(Math.max(x.foodBudget - spent, 0) * 100) / 100;
+    x.foodShrunk = true;
+  });
+}
+function readAmount(txt, allowNegative){
+  const s = String(txt == null ? "" : txt).trim();
+  if (s === "") return {v: null, msg: ""};
+  if (s.indexOf("-") >= 0 && !allowNegative) {
+    return {v: null,
+            msg: "Amounts here are always positive - put in what it actually was."};
+  }
+  const body = s.charAt(0) === "-" ? s.slice(1) : s;
+  if (body.indexOf("-") >= 0) return {v: null, msg: "Numbers only."};
+  if ((body.match(/\./g) || []).length > 1) {
+    return {v: null, msg: "That has two decimal points in it."};
+  }
+  if (body === "" || body === "." || !/^[0-9]*\.?[0-9]*$/.test(body)) {
+    return {v: null, msg: "Numbers only."};
+  }
+  const v = parseFloat(s);
+  if (!isFinite(v)) return {v: null, msg: "Numbers only."};
+  return {v: v, msg: ""};
+}
+const readOn = () => { const on = load("balOn"); return typeof on === "string" && on ? on : today(); };
+const drop = l => l.forEach(function(k){ localStorage.removeItem(K + ":" + k); });
+const tookNow = () => (load("takenBal") === load("bal") && load("taken")) || {};
+const keepTaken = o => { if (Object.keys(o).length) { save("taken", o); save("takenBal", load("bal")); } else drop(["taken", "takenBal"]); };
+const forgetAsked = () => { if (load("suggest")) save("suggest", null); drop(["taken", "takenBal", "guess"]); };
+const guessed = () => !!load("guess");
+const inQuestion = d => d === readOn() || (guessed() && d < readOn());
+function waitingOffer(){
+  const cur = readAmount($("bal").value, true), s = load("suggest");
+  return s && typeof s.to === "number" && !s.fresh && cur.v !== null && cur.v === s.from ? s : null;
+}
+const partsOf = s => !s ? [] : s.parts || [[s.why, s.why, s.delta]];
+function saveOffer(from, parts){
+  if (!parts.length) { if (load("suggest")) save("suggest", null); return; }
+  const delta = pennies(parts.reduce(function(s, p){ return s + p[2]; }, 0));
+  const names = parts.map(function(p){ return p[1]; }).filter(function(n, k, l){ return l.indexOf(n) === k; });
+  save("suggest", {to: pennies(from + delta), from: from, delta: delta, parts: parts, why: listOf(names)});
+}
+function gotAway(key, ev){
+  const sent = /^sent(\d+)$/.exec(key), one = /^x(\d+)$/.exec(key);
+  if (/^off:/.test(key)) return 0;
+  if (sent) {
+    const p = sentLog().filter(function(x){ return x.id === +sent[1]; })[0];
+    return p ? -pennies(Math.max(p.a - (p.was || 0), 0)) : 0;
+  }
+  if (one) {
+    const x = extras[+one[1]];
+    return x && (x.g === 1 || (x.g !== 0 && x.d <= readOn())) ? x.a : 0;
+  }
+  const e = ev.filter(function(x){ return x.i === key; })[0];
+  if (!e) return null;
+  const passed = guessed() && !e.skip && e.d >= D.cycleStart && e.d <= D.cycleEnd && !toCome(readOn())(e);
+  return saidGone(e) || passed ? e.a : 0;
+}
+const saidGone = e => !!e && e.goneOut && !e.skip && e.d >= D.cycleStart && e.d <= D.cycleEnd;
+function askBalance(key, name){
+  const fresh = [].concat(key || []);
+  const cur = readAmount($("bal").value, true);
+  if (cur.v === null || cur.msg) return false;
+  const took = tookNow(), ev = eventsNow(), keys = [], names = {}, waited = {}, parts = [];
+  const add = function(k, n){ if (keys.indexOf(k) < 0) keys.push(k); if (n) names[k] = String(n); };
+  partsOf(waitingOffer()).forEach(function(p){
+    if (/\||^(x|sent|off:)\d+$/.test(p[0])) { add(p[0], p[1]); waited[p[0]] = p; }
+    else if (p[0] !== name) parts.push(p);
+  });
+  Object.keys(took).forEach(function(k){ add(k, took[k][0]); });
+  fresh.forEach(function(k){
+    const old = took[k] ? null : keys.filter(function(q){ return /^off:/.test(q) && took[q] && names[q] === String(name); })[0];
+    if (old) { took[k] = took[old]; delete took[old]; keys.splice(keys.indexOf(old), 1); keepTaken(took); }
+    add(k, name);
+  });
+  keys.forEach(function(k){
+    const had = took[k] ? took[k][1] : 0, now = gotAway(k, ev);
+    if (now === null) { if (waited[k]) parts.push(waited[k]); return; }
+    if (!took[k] && !now && saidGone(ev.filter(function(x){ return x.i === k; })[0])) { took[k] = [names[k], 0]; keepTaken(took); }
+    const more = pennies(now - had);
+    if (more) parts.push([k, names[k], more, pennies(now)]);
+  });
+  if (parts.length && !pennies(parts.reduce(function(s, p){ return s + p[2]; }, 0))) { answered(parts, true); saveOffer(cur.v, []); }
+  else saveOffer(cur.v, parts);
+  if (lastStep && fresh.length) lastStep.asks = parts.length > 0 && parts.every(function(p){ return fresh.indexOf(p[0]) >= 0; });
+  return true;
+}
+function answered(parts, yes, was){
+  const took = was || tookNow();
+  parts.forEach(function(p){
+    if (p.length < 4) return;
+    if (!p[3] && !/^sent/.test(p[0]) && !saidGone(rowNow(p[0]))) delete took[p[0]];
+    else if (yes || (took[p[0]] && took[p[0]][1])) took[p[0]] = [p[1], p[3]];
+    else delete took[p[0]];
+  });
+  keepTaken(took);
+}
+function takenByGuess(){
+  const ev = eventsNow(), all = ev.map(function(e){
+    return [e.i, e.extra ? oneOffSays(extras[+String(e.i).slice(1)]) : shown(e), 0, gotAway(e.i, ev)]; });
+  return all.concat(sentLog().map(function(x){ return ["sent" + x.id, P + "'s money", 0, -x.a]; })).filter(function(p){ return p[3]; });
+}
+function renameAsked(to){
+  const took = tookNow(), s = load("suggest"), out = {};
+  Object.keys(took).forEach(function(k){ out[to(k)] = took[k]; });
+  keepTaken(out);
+  if (s && s.parts) { s.parts.forEach(function(p){ p[0] = to(p[0]); }); save("suggest", s); }
+}
+function takeOut(j){
+  const took = tookNow();
+  let n = 0;
+  while (("off:" + n) in took) n++;
+  renameAsked(function(k){
+    const m = /^x(\d+)$/.exec(k);
+    return !m || +m[1] < j ? k : +m[1] > j ? "x" + (+m[1] - 1) : "off:" + n;
+  });
+}
+function forgetOne(k){
+  const s = waitingOffer();
+  if (s) saveOffer(s.from, partsOf(s).filter(function(p){ return p[0] !== k; }));
+}
+const isAsked = k => !!tookNow()[k] || partsOf(waitingOffer()).some(function(p){ return p[0] === k; });
+let held = {};
+const rowNow = i => eventsNow().filter(function(e){ return e.i === i; })[0];
+function wouldHold(i){
+  const was = edits[i], bare = Object.assign({}, was), e = rowNow(i);
+  delete bare.gone; delete bare.skip;
+  if (e && !e.a) bare.amount = (e.foodSpent || 0) + 1;
+  edits[i] = bare;
+  const x = rowNow(i);
+  if (was) edits[i] = was; else delete edits[i];
+  return !!x && toCome(readOn())(x);
+}
+function recheck(i, name, before){
+  if (!before && saidGone(rowNow(i)) && wouldHold(i)) askBalance(i, name); else askBalance(null, name);
+}
+const oneOffSays = x => x.f ? "the food shop" : shown({n: x.n});
+function askAboutOneOff(x, key){ if (inQuestion(x.d)) askBalance(key, oneOffSays(x)); else askBalance(); }
+function sentAltogether(total){
+  const took = tookNow(), name = P + "'s money", mine = {};
+  partsOf(waitingOffer()).forEach(function(p){ if (/^sent\d+$/.test(p[0])) mine[p[0]] = 1; });
+  Object.keys(took).forEach(function(k){ if (/^sent\d+$/.test(k)) mine[k] = 1; });
+  let since = 0, had = 0;
+  Object.keys(mine).forEach(function(k){
+    since -= gotAway(k, []);
+    if (took[k]) { had += took[k][1]; delete took[k]; }
+    forgetOne(k);
+  });
+  const all = +load("paidAmt") || 0, line = {id: 1, d: null, a: total, how: "start"}, any = Object.keys(mine).length;
+  if (any && pennies(all - since) > 0) line.was = pennies(all - since);
+  saveSentLog(total > 0 ? [line] : []);
+  if (pennies(had)) took.sent1 = [name, pennies(had)];
+  keepTaken(took);
+  askBalance(any ? "sent1" : null, name);
+}
+function fromOldPage(){
+  const s = waitingOffer();
+  if (!s || s.parts) return;
+  let parts = [], sum = 0, j = extras.length - 1;
+  const put = function(k, n, a){ parts.push([k, n, a, a]); };
+  const one = function(k){ const x = extras[k]; put("x" + k, oneOffSays(x), x.a); };
+  if (s.why.indexOf(P + "'s \u00a3") === 0) {
+    const x = sentLog().filter(function(y){ return y.a === -s.delta; }).pop();
+    if (x) put("sent" + x.id, P + "'s money", s.delta);
+  } else {
+    if (s.why === "Food shop") {
+      for (; j >= 0 && extras[j].f && pennies(sum) !== s.delta; j--) { sum += extras[j].a; one(j); }
+      if (pennies(sum) !== s.delta) parts = [];
+    }
+    for (j = extras.length - 1; j >= 0 && !parts.length; j--) if (extras[j].n === s.why && extras[j].a === s.delta) one(j);
+    if (parts.length) {
+      if (parts.every(function(p){ const x = extras[+p[0].slice(1)]; return x.g !== 1 && x.d !== readOn(); })) parts = [];
+    } else {
+      const named = eventsNow().filter(function(x){ return !x.extra && x.n === s.why; });
+      const l = named.filter(function(x){ return saidGone(x) && wouldHold(x.i); });
+      const e = l.filter(function(x){ return pennies(x.a) === s.delta; })[0] || l[l.length - 1];
+      if (e) put(e.i, shown(e), pennies(e.a));
+      else if (!named.length && !extras.some(function(x){ return x.n === s.why; })) return;
+    }
+  }
+  saveOffer(s.from, parts);
+}
+function fromOldTicks(){
+  try { if (localStorage.getItem("spare:ui:took")) return; localStorage.setItem("spare:ui:took", "1"); } catch (e) { return; }
+  const took = tookNow();
+  eventsNow().forEach(function(e){
+    if (!e.goneOut || !e.a || isAsked(e.i)) return;
+    if (e.extra ? e.d > readOn() : saidGone(e) && wouldHold(e.i)) took[e.i] = [e.extra ? oneOffSays(extras[+e.i.slice(1)]) : shown(e), e.a];
+  });
+  keepTaken(took);
+}
+function prevCycleStart(){
+  const p = D.cycleStart.split("-");
+  let y = +p[0], m = +p[1] - 1;
+  if (m < 1) { m = 12; y--; }
+  return ymd(paydayFor(y, m));
+}
+function unanswered(ps){
+  const get = function(k){ try { return JSON.parse(localStorage.getItem("spare:" + ps + ":" + k)); } catch (e) { return null; } };
+  const q = get("suggest");
+  return q && !q.fresh && typeof q.delta === "number" && q.from === readAmount(get("bal"), true).v ? q.delta : 0;
+}
+function restOfLastMonth(ps, on){
+  const was = [D, edits, extras], pre = "spare:" + ps + ":";
+  const get = k => { try { return JSON.parse(localStorage.getItem(pre + k)); } catch (e) { return null; } };
+  try {
+    D = buildModel(R, ps);
+    edits = get("edits") || {}; extras = get("extras") || [];
+    return pennies(eventsNow().filter(function(e){ return e.d >= D.cycleStart && toCome(on)(e); })
+                              .reduce(function(s, e){ return s + e.a; }, 0));
+  } catch (e) { return 0; }
+  finally { D = was[0]; edits = was[1]; extras = was[2]; }
+}
+function newMonthEstimate(t){
+  try {
+    const ps = prevCycleStart();
+    const pb = readAmount(JSON.parse(localStorage.getItem("spare:" + ps + ":bal")), true);
+    const po = JSON.parse(localStorage.getItem("spare:" + ps + ":balOn"));
+    if (pb.v === null || pb.msg) return null;
+    let inn = 0, out = 0;
+    eventsNow().forEach(function(e){
+      if (!e.a || e.notYet || e.d < D.cycleStart || e.d > D.cycleEnd || (e.d > t && !e.goneOut)) return;
+      if (e.a > 0) inn += e.a;
+      else if (e.extra || e.goneOut || (e.d < t && !(foodOwner(e)
+               && ymd(addDays(new Date(e.i.split("|")[0] + "T00:00:00Z"), e.h ? 6 : 3)) >= t))) out -= e.a;
+    });
+    if (load("paidAmt") > 0) out += load("paidAmt");
+    const r2 = function(x){ return Math.round(x * 100) / 100; };
+    const rest = restOfLastMonth(ps, po);
+    const said = unanswered(ps);
+    return {to: r2(pb.v + rest + said + inn - out), from: pb.v, on: po, inn: r2(inn), out: r2(out), rest: rest, said: said};
+  } catch (e) { return null; }
+}
+function renderSuggestion(){
+  const box = $("balSuggest");
+  if (!box) return;
+  const show = function(html, to, fresh, no){
+    box.className = fresh ? "fresh" : "";
+    box.style.display = "";
+    document.body.className = fresh ? "" : "offer";
+    $("balSuggestWhy").innerHTML = html;
+    $("balYes").textContent = "Yes, make it " + gbp(to);
+    $("balNo").textContent = no;
+  };
+  const cur = readAmount($("bal").value, true);
+  if (cur.v === null && !cur.msg && !load("bal") && !load("estNo")) {
+    const est = newMonthEstimate(today());
+    if (est) {
+      save("suggest", {to: est.to, from: null, fresh: true, why: ""});
+      show("New month! I make it about <b>" + gbp(est.to) + "</b>. That's " + gbp(est.from)
+        + (est.on ? " on " + long(est.on) : "")
+        + (est.rest < 0 ? ", less " + gbp(-est.rest) + " that was still due to go out" : est.rest > 0 ? ", plus " + gbp(est.rest) + " that was still to come" : "")
+        + (est.said < 0 ? ", less " + gbp(-est.said) + " you'd ticked as gone" : est.said > 0 ? ", plus " + gbp(est.said) + " you'd ticked as landed" : "")
+        + (est.inn ? ", plus " + gbp(est.inn) + " in since payday" : "")
+        + (est.out ? ", less " + gbp(est.out) + " out since payday" : "")
+        + ". Anything else you've spent isn't in there, so check your bank first.", est.to, true, "No, I'll type it");
+      return;
+    }
+  }
+  const s = load("suggest");
+  if (!s || typeof s.to !== "number" || cur.v === null || cur.v !== s.from) {
+    box.style.display = "none";
+    document.body.className = "";
+    return;
+  }
+  const all = partsOf(s), ev = eventsNow(), took = tookNow(), says = [], SHOP = oneOffSays({f: 1});
+  const had = p => p.length > 3 ? pennies(p[3] - p[2]) : 0, sum = l => pennies(l.reduce((t, n) => t + n, 0));
+  const quiet = p => had(p) && ev.some(function(e){ return e.i === p[0] && foodOwner(e) && e.goneOut; });
+  let told = all.some(p => !quiet(p)) ? all.filter(p => !quiet(p)) : all;
+  const hushed = told.length < all.length;
+  const lines = told.filter(p => p[1] === SHOP && had(p)), more = sum(lines.map(p => p[2]));
+  if (lines.length) {
+    const was = sum(Object.keys(took).filter(k => took[k][0] === SHOP).map(k => took[k][1]));
+    told = told.filter(p => lines.indexOf(p) < 0).concat(more ? [["shop", SHOP, more, pennies(was + more)]] : []);
+  }
+  const name = function(p){
+    if (p[1] === SHOP || told.filter(q => q[1] === p[1]).length < 2) return p[1];
+    const e = ev.filter(x => x.i === p[0])[0];
+    return p[1] + (/\|/.test(p[0]) ? " on " + nice(e ? e.d : p[0].split("|")[0]) : " (" + gbp(Math.abs(had(p) || p[2])) + ")");
+  };
+  const group = function(test, one, many){
+    const l = told.filter(test).map(name).filter((n, i, a) => a.indexOf(n) === i);
+    if (l.length) says.push("<b>" + esc(listOf(l)) + "</b> " + (l.length > 1 ? many : one));
+  };
+  group(p => !had(p) && p[2] < 0, "has gone out", "have gone out");
+  group(p => !had(p) && p[2] >= 0, "has come in", "have come in");
+  told.filter(p => had(p) && p[3]).forEach(function(p){
+    says.push("<b>" + esc(name(p)) + "</b> " + (had(p) < 0 === p[3] < 0
+      ? "came to " + gbp(Math.abs(p[2])) + (Math.abs(p[3]) > Math.abs(had(p)) ? " more" : " less")
+      : p[3] < 0 ? "went out, it didn't come in" : "came in, it didn't go out"));
+  });
+  group(p => had(p) < 0 && !p[3], "hasn't gone out after all", "haven't gone out after all");
+  group(p => had(p) > 0 && !p[3], "hasn't come in after all", "haven't come in after all");
+  const p0 = told[0], alone = says.length === 1 && !hushed, amt = "<b>" + gbp(Math.abs(s.delta)) + "</b>";
+  const fresh = told.every(p => !had(p)), turned = had(p0) && p0[3] && had(p0) < 0 !== p0[3] < 0;
+  const big = t => t.replace(/^<b>[a-z]/, m => m.toUpperCase().replace("<B>", "<b>"));
+  show((says.length > 2 ? says.map(big).join(".<br>") + ".<br>" : big(says.join(", and ")) + ". ")
+    + (!alone || turned ? "Make your balance <b>" + gbp(s.to) + "</b>?"
+    : fresh ? (s.delta < 0 ? "Take " + amt + " off your balance?" : "Add " + amt + " to your balance?")
+    : had(p0) < 0 ? (s.delta < 0 ? "Take another " + amt + " off your balance?" : "Put " + amt + " back on your balance?")
+    : s.delta < 0 ? "Take " + amt + " back off your balance?" : "Add another " + amt + " to your balance?"),
+    s.to, false, !alone || !fresh ? "No, leave it" : s.delta < 0 ? "Already off" : "Already in");
+}
+let lastShare = 0;
+let lastOwed = 0;
+let askOpen = false;
+let whyOpen = false, hisOpen = false, showLater = false, showGone = false, showOff = false, flash = null;
+let lastHer = null, lastHis = null;
+let lastStep = null;
+function remember(what){
+  const was = {};
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(K + ":") === 0) was[k] = localStorage.getItem(k);
+    }
+  } catch (e) { lastStep = null; return; }
+  lastStep = {what: what, was: was, told: false, hid: false, asks: false, her: lastHer, his: lastHis};
+}
+function undo(){
+  if (!lastStep) return;
+  const was = lastStep.was;
+  lastStep = null;
+  const now = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.indexOf(K + ":") === 0 && !(k in was)) now.push(k);
+  }
+  now.forEach(function(k){ localStorage.removeItem(k); });
+  Object.keys(was).forEach(function(k){ localStorage.setItem(k, was[k]); });
+  edits = load("edits") || {};
+  extras = load("extras") || [];
+  try { rematchEdits(); } catch (e) {}
+  $("bal").value = load("bal") || "";
+  $("paidPartner").checked = !!load("paid");
+  closeEditor();
+  render();
+}
+function whatItDid(){
+  if (!lastStep || typeof lastStep.her !== "number" || typeof lastStep.his !== "number") return "";
+  const her = pennies(lastHer - lastStep.her), his = pennies(lastHis - lastStep.his);
+  const bits = [];
+  if (her > 0.005) bits.push(gbp(her) + " back to you"); else if (her < -0.005) bits.push(gbp(-her) + " off yours");
+  if (his > 0.005) bits.push(gbp(his) + " more for " + P); else if (his < -0.005) bits.push(gbp(-his) + " less for " + P);
+  return listOf(bits);
+}
+let undoTimer = null;
+function renderUndo(){
+  const bar = $("undoBar"), inBox = $("undoIn");
+  const offer = $("balSuggest").style.display !== "none" && $("balSuggest").className !== "fresh";
+  const show = !!lastStep && !lastStep.hid && !offer;
+  if (lastStep) $("undoWhat").textContent = lastStep.what;
+  const did = whatItDid();
+  $("undoDid").textContent = did;
+  $("undoDid").style.display = did ? "" : "none";
+  inBox.style.display = lastStep && offer ? "" : "none";
+  if (lastStep) inBox.textContent = lastStep.asks ? "That's wrong, undo it" : "Undo: " + lastStep.what;
+  bar.style.display = show ? "" : "none";
+  if (show && !lastStep.told) {
+    lastStep.told = true;
+    if (undoTimer) clearTimeout(undoTimer);
+    const mine = lastStep;
+    undoTimer = setTimeout(function(){ if (lastStep === mine) { mine.hid = true; renderUndo(); } }, 30000);
+  }
+}
+function nextCycleEnd(){
+  return ymd(currentCycle(addDays(new Date(D.cycleEnd + "T00:00:00Z"), 1))[1]);
+}
+function reconcileCarried(){
+  try {
+    const NKX = "spare:" + ymd(addDays(new Date(D.cycleEnd + "T00:00:00Z"), 1)) + ":extras";
+    let nx = [];
+    try { nx = JSON.parse(localStorage.getItem(NKX)) || []; } catch (e) { nx = []; }
+    if (!Array.isArray(nx)) nx = [];
+    const nextEnd = nextCycleEnd();
+    const want = [];
+    D.events.forEach(function(e){
+      if (e.a >= 0 || e.n === "Rent") return;
+      const k = editKey(e), ed = edits[k];
+      if (!ed || !ed.date || ed.skip || ed.date <= D.cycleEnd || ed.date > nextEnd) return;
+      const amt = Math.abs((rowNow(k) || e).a);
+      if (!amt) return;
+      const rec = {d: ed.date, a: -Math.round(amt * 100) / 100,
+                   n: e.n + " (moved from " + nice(e.d) + ")", carried: k};
+      const who = ed.by || e.w;
+      if (who === "a") rec.w = "a";
+      else if (who !== "e") rec.w = "j";
+      want.push(rec);
+    });
+    const now = nx.filter(function(x){ return !(x && x.carried); }).concat(want);
+    if (JSON.stringify(now) !== JSON.stringify(nx)) {
+      if (now.length) localStorage.setItem(NKX, JSON.stringify(now));
+      else localStorage.removeItem(NKX);
+    }
+  } catch (err) {}
+}
+function hisReasons(ev, herShare, hisShare, housing){
+  const out = {}, order = [];
+  const add = function(key, name, d, amt, how){
+    if (!out[key]) { out[key] = {name: name, d: d, amt: 0, how: ""}; order.push(key); }
+    out[key].amt += amt;
+    if (how) out[key].how = how;
+  };
+  const occ = {e: [], a: [], j: []};
+  ev.forEach(function(e){ const o = !e.extra && e.orig < 0 && foodOwner(e); if (o) occ[o].push(e); });
+  ["e", "a", "j"].forEach(function(o){ occ[o].sort(function(p, q){ return p.i < q.i ? -1 : 1; }); });
+  const joint = (D.herJoint || 0) + (D.hisJoint || 0);
+  ev.forEach(function(e){
+    const inside = e.d >= D.cycleStart && e.d <= D.cycleEnd;
+    if (e.extra) {
+      if (!inside) return;
+      const part = e.w === "a" ? 1 : e.w === "j" ? hisShare : 0;
+      if (!part) return;
+      const row = isShop(e) ? nearestFood(occ[e.w === "a" ? "a" : "j"], e.d, e.w) : null;
+      add(row ? row.i : e.i, row ? shown(row) : shown(e), row ? row.i.split("|")[0] : e.d, e.a * part, row ? "" : "one-off");
+      return;
+    }
+    const partOf = w => w === "a" ? 1 : w === "e" ? 0 : hisShare;
+    let was, now;
+    if (e.orig > 0) {
+      const own = (D.owner || {})[e.n] || "j";
+      const part = own === "a" ? 1 : own === "e" ? 0 : joint > 0 ? D.hisJoint / joint : 0;
+      was = e.orig * part; now = inside ? e.a * part : was;
+    } else if (e.n === "Rent") {
+      was = -Math.max(-e.orig - housing, 0) * hisShare;
+      now = inside ? -Math.max(-e.a - housing, 0) * hisShare : 0;
+    } else {
+      was = e.orig * partOf(e.by ? null : e.w);
+      now = inside ? e.a * partOf(e.w) : 0;
+      const his = (D.fixedFor || {})[e.n];
+      if (his && inside && -e.orig - his > 0) {
+        const saving = -e.orig - (e.skip ? 0 : -e.a);
+        now -= (saving <= 0 ? saving : Math.min(saving, -e.orig - his)) - saving * herShare;
+      }
+    }
+    add(e.i, shown(e), String(e.i).split("|")[0], now - was,
+        !inside ? "moved to next month" : e.skip ? "didn't happen" : e.by ? (e.by === "a" ? "all " + P + "'s" : "all yours")
+        : [e.edited ? gbp(cameTo(e)) + " instead of " + gbp(Math.abs(e.orig)) : "",
+           e.foodSpent > e.foodBudget + 0.005 ? gbp(e.foodSpent - e.foodBudget) + " over" : ""].filter(Boolean).join(", "));
+  });
+  return order.map(function(k){ return out[k]; }).filter(function(x){ return Math.abs(x.amt) >= 0.005; });
+}
+function toCome(anchor){
+  const foodWeekOpen = e => !!foodOwner(e) && e.a < 0 && !e.extra && !e.skip
+      && ymd(addDays(new Date(e.i.split("|")[0] + "T00:00:00Z"), e.h ? 6 : 3)) >= anchor;
+  return e => ((e.a < 0 && !e.extra) ? (e.d >= anchor || foodWeekOpen(e))
+                                                        : (e.d > anchor || e.notYet))
+                                && !e.goneOut && e.d <= D.cycleEnd;
+}
+function render(keepList){
+  const t = today();
+  const balRead = readAmount(document.getElementById("bal").value, true);
+  const bal = balRead.v;
+  const ev = eventsNow();
+  const rentRule = (R && R.bills || []).filter(function(b){ return b.n === "Rent"; })[0];
+  const housing = (rentRule && rentRule.a) ? (rentRule.a - R.rentSplit) : 0;
+  let billsNow = 0, ownENow = 0, ownPNow = 0;
+  ev.forEach(function(e){
+    if (e.extra || e.a >= 0) return;
+    if (e.d < D.cycleStart || e.d > D.cycleEnd) return;
+    if (e.w === "e") { ownENow += -e.a; return; }
+    if (e.w === "a") { ownPNow += -e.a; return; }
+    billsNow += (e.n === "Rent") ? Math.max((-e.a) - housing, 0) : (-e.a);
+  });
+  billsNow = Math.round(billsNow * 100) / 100;
+  let herIn = D.hers, hisIn = D.his;
+  const jointTot = (D.herJoint || 0) + (D.hisJoint || 0);
+  ev.forEach(function(e){
+    if (e.extra || !(e.orig > 0)) return;
+    if (e.d < D.cycleStart || e.d > D.cycleEnd) return;
+    const delta = e.a - e.orig;
+    if (!delta) return;
+    const own = (D.owner || {})[e.n] || "j";
+    if (own === "e") { herIn += delta; }
+    else if (own === "a") { hisIn += delta; }
+    else if (jointTot > 0) {
+      herIn += delta * D.herJoint / jointTot;
+      hisIn += delta * D.hisJoint / jointTot;
+    }
+  });
+  const potNow = herIn + hisIn;
+  const spareNow = potNow - billsNow;
+  const agreed = D.hers + D.his;
+  const herShare = agreed > 0 ? D.hers / agreed : 0;
+  const hisShare = agreed > 0 ? D.his / agreed : 0;
+  let hersAlone = 0;
+  ev.forEach(function(e){
+    if (e.extra || !(e.orig < 0)) return;
+    if (e.d < D.cycleStart || e.d > D.cycleEnd) return;
+    const fixed = (D.fixedFor || {})[e.n];
+    if (!fixed) return;
+    const budgeted = -e.orig;
+    const actual = e.skip ? 0 : -e.a;
+    const herPortion = budgeted - fixed;
+    if (!(herPortion > 0)) return;
+    const saving = budgeted - actual;
+    const herGets = saving <= 0 ? saving : Math.min(saving, herPortion);
+    hersAlone += herGets - saving * herShare;
+  });
+  const herNow = Math.round((herIn - billsNow * herShare + hersAlone - ownENow) * 100) / 100;
+  const hisNow = Math.round((hisIn - billsNow * hisShare - hersAlone - ownPNow) * 100) / 100;
+  const balOnNow = load("balOn");
+  const anchor = (typeof balOnNow === "string" && balOnNow) ? balOnNow : t;
+  const stale = anchor < t;
+  const future = ev.filter(toCome(anchor));
+  const out = future.reduce((s,e)=> e.a<0 ? s-e.a : s, 0);
+  const inn = future.reduce((s,e)=> e.a>0 ? s+e.a : s, 0);
+  const incomeLanded = D.inADate <= anchor;
+  const paid = document.getElementById("paidPartner").checked;
+  const balAfterPaying = !paid || !load("balStale");
+  let oneOffsHer = 0, oneOffsJoint = 0, oneOffsHis = 0;
+  ev.forEach(function(e){
+    if (!e.extra) return;
+    if (e.d < D.cycleStart || e.d > D.cycleEnd) return;
+    if (e.w === "j") { oneOffsJoint += e.a; return; }
+    if (e.w === "a") { oneOffsHis += e.a; return; }
+    oneOffsHer += e.a;
+  });
+  oneOffsHer   = Math.round(oneOffsHer * 100) / 100;
+  oneOffsJoint = Math.round(oneOffsJoint * 100) / 100;
+  oneOffsHis   = Math.round(oneOffsHis * 100) / 100;
+  const oneOffs    = Math.round((oneOffsHer + oneOffsJoint * herShare) * 100) / 100;
+  const oneOffsHim = Math.round((oneOffsHis + oneOffsJoint * hisShare) * 100) / 100;
+  const sentSoFar = load("paidAmt");
+  const hasSent = typeof sentSoFar === "number";
+  const shareNow = Math.max(Math.round((hisNow + oneOffsHim) * 100) / 100, 0);
+  lastShare = shareNow;
+  const owedPartner = !incomeLanded ? 0
+    : (paid && !hasSent) ? 0
+    : Math.max(Math.round((shareNow - (hasSent ? sentSoFar : 0)) * 100) / 100, 0);
+  lastOwed = owedPartner;
+  document.getElementById("cycle").textContent = nice(D.cycleStart)+" – "+nice(D.cycleEnd);
+  const partial = !paid && hasSent && sentSoFar > 0.005;
+  $("partnerAmt").textContent = gbp(partial ? Math.max(shareNow - sentSoFar, 0) : paid && hasSent ? sentSoFar : shareNow);
+  $("partnerWord").textContent = partial ? "the rest of his" : "his";
+  $("partnerName").textContent = P;
+  const owes = pennies(shareNow - (hasSent ? sentSoFar : 0));
+  const sentAny = hasSent && sentSoFar > 0.005;
+  $("partnerHead").textContent = (paid && !hasSent) ? P + "'s share"
+    : owes > 0.005 ? "You owe " + P + " " + gbp(owes)
+    : owes < -0.005 && sentAny ? P + " owes you " + gbp(-owes)
+    : sentAny ? "You and " + P + " are square \u2713"
+    : "Nothing for " + P + " this month";
+  $("partnerCard").style.display = incomeLanded || sentLog().length ? "" : "none";
+  $("partnerRow").style.display = incomeLanded && (paid ? !(owes > 0.005) : owes > 0.005) ? "" : "none";
+  $("sentSome").style.display = paid || !(owes > 0.005) ? "none" : "";
+  const base = pennies(D.hisSpare);
+  const moved = hisReasons(ev, herShare, hisShare, housing);
+  (function(){
+    const lg = sentLog(), box = $("hisBox"), head = $("hisHead");
+    head.setAttribute("aria-expanded", hisOpen ? "true" : "false");
+    head.onclick = function(){ hisOpen = !hisOpen; render(true); };
+    box.style.display = hisOpen ? "" : "none";
+    if (!hisOpen) { box.innerHTML = ""; return; }
+    const ln = (k, sub, v, cls) => '<div class="ln' + (cls || "") + '"><span>' + k + (sub ? "<small>" + sub + "</small>" : "")
+                                   + '</span><span class="v">' + v + "</span></div>";
+    const lines = moved.map(function(x){ return {k: esc(x.name), sub: nice(x.d) + (x.how ? ", " + esc(x.how) : ""), v: pennies(x.amt)}; })
+                       .filter(function(x){ return x.v; });
+    const sum = pennies(base + lines.reduce(function(s, x){ return s + x.v; }, 0));
+    const off = pennies(hisNow + oneOffsHim - sum);
+    box.innerHTML = ln("His share on payday", "after the bills", gbp(base))
+      + lines.map(function(x){ return ln(x.k, x.sub, (x.v > 0 ? "+" : "") + gbp(x.v)); }).join("")
+      + (off ? ln("Half pennies", "", (off > 0 ? "+" : "") + gbp(off)) : "")
+      + ln("<b>His share now</b>", "", gbp(shareNow), " big")
+      + lg.map(function(x){
+          return '<div class="ln"><span>You sent him ' + gbp(x.a) + "<small>" + (x.how === "start" ? "before this list started" : nice(x.d))
+               + '</small></span><button class="btn link" id="sl' + x.id + '">Remove</button></div>'; }).join("")
+      + '<button id="sentAgain" class="btn link">Is that list wrong? Start it again</button>'
+      + '<button id="askHis" class="btn link">Does this look wrong? Ask Seph</button>';
+    lg.forEach(function(x){
+      $("sl" + x.id).onclick = function(){
+        remember("Took off the " + gbp(x.a) + " you sent " + P);
+        if (x.id === load("tickId")) {
+          save("tickId", null); save("paid", false);
+          $("paidPartner").checked = false;
+        }
+        saveSentLog(sentLog().filter(function(y){ return y.id !== x.id; }));
+        askBalance(null, P + "'s money");
+        render();
+      };
+    });
+    $("sentAgain").onclick = function(){ askOpen = "all"; render(); $("paidAmtIn").focus(); };
+    $("askHis").onclick = function(){ $("mailBtn").onclick(); };
+  })();
+  let pnote = "";
+  if (sentAny && Math.abs(owes) > 0.005) {
+    pnote = "You've sent " + gbp(sentSoFar) + " and his share is " + gbp(shareNow) + ". "
+          + (moved.length ? "\u201cWhere that comes from\u201d shows why." : "");
+    if (paid && owes > 0.005) pnote += ' <button id="sentRest" class="btn go wide" style="margin-top:10px">I\'ve sent the '
+                                     + gbp(owes) + "</button>";
+  } else if (sentAny) {
+    pnote = "He's had " + gbp(sentSoFar) + ", and that's all of it.";
+  } else if (owes > 0.005) {
+    pnote = "It's already kept out of what's safe to spend.";
+  }
+  $("partnerNote").innerHTML = pnote;
+  const ask = paid && !hasSent ? "all" : askOpen;
+  $("paidAsk").style.display = ask ? "" : "none";
+  $("paidAsk").dataset.all = ask === "all" ? "1" : "";
+  $("paidAskSays").textContent = ask === "all" ? "How much have you sent him this month, all together? This starts the list again."
+                                               : "How much did you just send him?" + (sentAny ? " That's on top of the " + gbp(sentSoFar) + "." : "");
+  const sr = $("sentRest");
+  if (sr) sr.onclick = function () {
+    const was = (typeof load("paidAmt") === "number") ? load("paidAmt") : 0;
+    const rest = Math.round((lastShare - was) * 100) / 100;
+    remember("Sent " + P + " " + gbp(rest));
+    const id = rest > 0.005 ? addSent(rest, "rest") : null;
+    const offered = rest > 0.005 && askBalance("sent" + id, P + "'s money");
+    save("balStale", !offered);
+    render();
+  };
+  const builtCycle = ymd(currentCycle(new Date((D.built || D.cycleStart)
+                                               + "T00:00:00Z"))[0]);
+  const bakedIsOurs = D.cycleStart <= builtCycle;
+  const prevStart = prevCycleStart();
+  let carrySrc = "";
+  let carry;
+  const mine = load("carry");
+  if (typeof mine === "number") {
+    carry = mine;
+    carrySrc = load("carryFrom") || "you set this";
+  } else if (bakedIsOurs && D.carryover) {
+    carry = D.carryover || 0;
+    carrySrc = "measured for this month";
+  } else {
+    let prev = null, prevOn = null;
+    try {
+      prev = JSON.parse(localStorage.getItem("spare:" + prevStart + ":leftover"));
+      prevOn = JSON.parse(localStorage.getItem("spare:" + prevStart + ":balOn"));
+    } catch (e) {}
+    if (typeof prev === "number") {
+      carry = pennies(prev + unanswered(prevStart));
+      carrySrc = "from what was left on " + (prevOn ? long(prevOn) : "your last check");
+      save("carry", carry);
+      save("carryFrom", carrySrc);
+    } else {
+      carry = 0;
+      carrySrc = "";
+    }
+  }
+  const carryUnset = typeof mine !== "number" && !carrySrc;
+  const cr = $("carryRow"), cv = $("carry");
+  cr.style.display = (carry !== 0 || carryUnset) ? "" : "none";
+  cv.textContent = carryUnset ? "—" : (carry > 0 ? "+" : "") + gbp(carry);
+  cv.className = carry < 0 ? "v warnc" : "v pos";
+  cr.querySelector(".k").innerHTML =
+    (carry < 0 ? "Overspent last month" : "Carried over from last month") + "<small>"
+    + (carryUnset ? "not worked out yet, tap to set it"
+                  : esc(carrySrc || "yours, and not spent on bills") + ". Wrong? Tap it") + "</small>";
+  cr.onclick = () => {
+    const box = $("carryEdit");
+    const open = box.style.display === "none";
+    box.style.display = open ? "" : "none";
+    if (open) { setCarryWay(carry < 0); $("cAmt").value = carry ? String(Math.abs(carry)) : ""; }
+  };
+  document.getElementById("herSpare").textContent = gbp(herNow + carry + oneOffs);
+  $("partnerName2").textContent = P;
+  lastHer = pennies(herNow + carry + oneOffs); lastHis = pennies(hisNow + oneOffsHim);
+  (function(){
+    const next = addDays(new Date(D.cycleEnd + "T00:00:00Z"), 1);
+    const day0 = new Date(D.cycleStart + "T00:00:00Z"), now = new Date(t + "T00:00:00Z");
+    const days = Math.round((next - now) / 864e5), whole = Math.round((next - day0) / 864e5);
+    const when = next.toLocaleDateString("en-GB",
+                   {weekday: "long", day: "numeric", month: "long", timeZone: "UTC"});
+    $("payDays").textContent = t === D.cycleStart ? "It's payday!"
+      : days === 1 ? "Payday tomorrow" : days + " days to payday";
+    $("payWhen").textContent = t === D.cycleStart ? "next one " + wday(ymd(next)) + " " + nice(ymd(next)) : when;
+    $("moonlit").setAttribute("d", moonPath(t === D.cycleStart ? 1 : Math.min(Math.max(1 - days / whole, 0), 1), 17));
+    $("top").className = "top" + (t === D.cycleStart ? " full" : "");
+    const hi = (R && R.hello) || [], h = $("hello");
+    h.textContent = hi.length ? hi[Math.floor(now / 864e5) % hi.length] : "";
+    h.style.display = hi.length ? "" : "none";
+  })();
+  document.getElementById("hisSpare").textContent = gbp(hisNow + oneOffsHim);
+  (function(){
+    const card = $("foodCard");
+    const pick = function(o){
+      return nearestFood(ev.filter(function(x){
+        return !x.extra && foodOwner(x) === o && x.orig < 0; })
+        .sort(function(p, q){ return p.i < q.i ? -1 : 1; }), t, o);
+    };
+    const me = pick("e"), him = pick("a"), hh = pick("j");
+    if (!me && !him) { card.style.display = "none"; return; }
+    card.style.display = "";
+    const line = function(who, x, more){
+      if (!x) return "";
+      const over = Math.round((x.foodSpent - x.foodBudget) * 100) / 100, of = roundP(x.foodBudget);
+      const pc = x.skip || !(x.foodBudget > 0) ? 0 : Math.min(-x.a / x.foodBudget, 1) * 100;
+      return '<div class="fl"><div class="r"><span>' + who
+        + (more ? "<small> " + more + "</small>" : "") + "</span><span>"
+        + (x.skip ? "none this week"
+           : over > 0.005 ? "<b>all used</b> <small>" + gbp(over) + " over the " + of + "</small>"
+           : -x.a < 0.005 ? "<b>all used</b> <small>the whole " + of + "</small>"
+           : "<b>" + gbp(-x.a) + "</b> <small>left of " + of + "</small>")
+        + '</span></div><div class="m"><i style="width:' + pc.toFixed(1) + '%"></i></div></div>';
+    };
+    const wed = new Date((me || him).i.split("|")[0] + "T00:00:00Z");
+    const sun = ymd(addDays(wed, -3)), sat = ymd(addDays(wed, 3)), next = ymd(addDays(wed, 4));
+    $("foodHead").textContent = t < sun ? "Food from " + wlong(sun) : "Food this week";
+    $("foodWeek").textContent = t < sun ? nice(sun) + " to " + nice(sat)
+      : t === sat ? "fresh tomorrow" : "fresh " + (t === sun ? "next Sunday" : "on Sunday");
+    $("foodLeft").innerHTML = line("You", me) + line(esc(P), him);
+    const hsun = hh ? hh.i.split("|")[0] : null;
+    $("hhRow").style.display = hh ? "" : "none";
+    $("hhLeft").innerHTML = line("Household", hh, hsun && hsun !== sun ? "from " + wday(hsun) + " " + nice(hsun) : "");
+  })();
+  document.getElementById("bills").textContent   = gbp(billsNow);
+  document.getElementById("toGo").textContent    = gbp(-out);
+  document.getElementById("toCome").textContent  = gbp(inn);
+  const el = $("safe"), note = $("safeNote");
+  const pb = $("paceBox"), pbWas = pb.style.display;
+  const age = Math.round((new Date(t + "T00:00:00Z") - new Date(anchor + "T00:00:00Z")) / 864e5);
+  $("balWhen").textContent = bal === null ? "off your bank app, after anything pending"
+    : !stale ? "you typed this today" : "from " + (age === 1 ? "yesterday" : wday(anchor) + " " + nice(anchor));
+  $("bal").className = stale && bal !== null ? "old" : "";
+  $("balNeg").style.display = bal !== null && bal < 60 ? "" : "none";
+  $("balNeg").textContent = bal !== null && bal < 0 ? "Not overdrawn" : "I'm overdrawn";
+  held = {};
+  future.forEach(function(e){ held[e.i] = e.a; });
+  el.onclick = function(){ if (bal === null) $("bal").focus(); else $("whyHead").onclick(); };
+  if (bal === null || isNaN(bal)) {
+    $("safeLabel").textContent = "Safe to spend";
+    el.textContent = "—"; el.className = "n";
+    $("safeSub").style.display = "none";
+    note.textContent = balRead.msg || "Type your balance in and I'll work it out.";
+    note.className = balRead.msg ? "s warnc" : "s";
+    note.style.display = ""; note.style.visibility = "";
+    pb.style.display = "none";
+    $("whyHead").style.display = "none"; $("whyBox").style.display = "none";
+  } else {
+    let run = bal, low = bal, lowOn = t;
+    let goes = 0, comes = 0, food = 0, lowGoes = 0, lowComes = 0, lowFood = 0;
+    let lastOk = null, stop = null;
+    for (const e of future) {
+      run += e.a;
+      if (e.a < 0) { goes -= e.a; if (foodOwner(e) && !e.extra) food -= e.a; } else comes += e.a;
+      if (run < low) { low = run; lowOn = e.d; lowGoes = goes; lowComes = comes; lowFood = food; }
+      if (!stop) { if (run - owedPartner >= -0.005) lastOk = e; else if (e.a < 0) stop = e; }
+    }
+    const safe = Math.min(bal, low) - owedPartner;
+    try { save("leftover", Math.round(safe * 100) / 100); } catch (e) {}
+    const tillPay = lowOn >= ymd(addDays(new Date(D.cycleEnd + "T00:00:00Z"), -3)) || !(low < bal);
+    const lands = future.filter(function(e){ return e.a > 0 && e.d >= lowOn; })[0];
+    const live = document.activeElement === $("bal") && Date.now() - balTyped < 1400, typing = safe < 0 && live;
+    $("safeLabel").textContent = safe < 0 && !typing ? "You're short by" : "Safe to spend";
+    const big = gbp(safe < 0 ? -safe : safe);
+    el.textContent = big;
+    if (typing) el.textContent = "\u2026"; else el.innerHTML = "<small>" + big.slice(0, 1) + "</small>" + big.slice(1, -3) + "<small>" + big.slice(-3) + "</small>";
+    el.className = "n" + (safe < 0 ? " neg" : "");
+    $("safeSub").style.display = ""; $("safeSub").style.visibility = typing ? "hidden" : "";
+    $("safeSub").textContent = safe < 0
+      ? (stop ? (lastOk ? "Everything's covered until " : "It won't stretch to ") + shown(stop)
+                + (stop.d === t ? " today." : " on " + wlong(stop.d) + " " + long(stop.d) + ".")
+         : gbp(owedPartner) + " of what's in there is " + P + "'s.")
+      : tillPay ? "after every bill and all the food money, until payday"
+      : lands ? "after every bill and all the food money, until " + shown(lands) + " lands on " + wday(lands.d) + " " + nice(lands.d)
+      : "until " + wlong(lowOn) + " " + long(lowOn) + ", the day your account gets lowest";
+    const say = [];
+    let warn = false;
+    if (stale) {
+      warn = true;
+      say.push("This balance is from " + (age === 1 ? "yesterday" : age < 7 ? wlong(anchor) : long(anchor))
+        + ". Type today's and it's right again.");
+    }
+    if (!balAfterPaying) {
+      warn = true;
+      say.push("You've marked " + P + "'s share as sent, but this balance is from before that,"
+        + " so it could be counted twice. Type the new one in, or"
+        + " <button id=\"balFresh\" class=\"btn wide\" style=\"margin-top:8px\">This balance is already"
+        + " after I sent it</button>");
+    }
+    ev.filter(e => e.a > 0 && !e.extra && !e.skip && !e.goneOut && e.d >= anchor
+                   && e.d >= D.cycleStart && e.d <= D.cycleEnd)
+      .sort((a,b) => a.d < b.d ? -1 : 1)
+      .forEach(function(e){
+        const days = Math.round((new Date(e.d+"T00:00:00") - new Date(t+"T00:00:00"))/864e5);
+        if (e.d > anchor) {
+          say.push(esc(e.n) + " " + gbp(e.a) + " lands "
+            + (days === 0 ? "today" : days === 1 ? "tomorrow" : "on " + wlong(e.d) + " " + long(e.d)) + ".");
+        } else {
+          say.push("Your " + esc(e.n) + " " + gbp(e.a) + " was due " + (days === 0 ? "today" : "on " + long(e.d))
+            + ", so this counts it as already in that balance. Not landed yet? Type your balance again when it does.");
+        }
+      });
+    if (safe < 0 && stop && !typing) say.push("If it can wait, tap it and move it. Or send it to me and I'll look."
+      + "<button id=\"goStop\" class=\"btn wide\">Show me " + esc(shown(stop)) + "</button>");
+    if (live && !say.length && note.style.display !== "none") note.style.visibility = "hidden";
+    else {
+      note.className = "s" + (warn ? " warnc" : "");
+      note.innerHTML = say.join("<br>");
+      note.style.display = say.length ? "" : "none"; note.style.visibility = "";
+    }
+    if ($("goStop")) $("goStop").onclick = function(){ flash = stop.i; render(); };
+    const bf = $("balFresh");
+    if (bf) bf.onclick = function () { save("balStale", false); render(); };
+    $("whyHead").style.display = "";
+    $("whyHead").setAttribute("aria-expanded", whyOpen ? "true" : "false");
+    $("whyBox").style.display = whyOpen ? "" : "none";
+    const ln = function(k, v, sub, cls){
+      return '<div class="ln' + (cls || "") + '" style="text-align:left"><span>' + k
+        + (sub ? "<small>" + sub + "</small>" : "") + '</span><span class="v">' + v + "</span></div>";
+    };
+    const by = "by " + long(lowOn);
+    $("whyBox").innerHTML =
+      ln("In your account", gbp(bal), stale ? "on " + long(anchor) : "")
+      + (lowGoes - lowFood > 0.005 ? ln("Bills still to go out", "\u2212" + gbp(lowGoes - lowFood), by) : "")
+      + (lowFood > 0.005 ? ln("Food and household money", "\u2212" + gbp(lowFood), by) : "")
+      + (lowComes > 0.005 ? ln("Coming in before then", "+" + gbp(lowComes)) : "")
+      + (owedPartner > 0.005 ? ln("What you owe " + esc(P), "\u2212" + gbp(owedPartner)) : "")
+      + ln("<b>" + (safe < 0 && !typing ? "Short by" : "Safe to spend") + "</b>", typing ? "\u2026" : gbp(Math.abs(safe)), "", " big")
+      + '<button id="askSafe" class="btn link">Does this look wrong? Ask Seph</button>';
+    $("askSafe").onclick = function(){ $("mailBtn").onclick(); };
+    pb.style.display = "";
+    {
+    const s = new Date(D.cycleStart+"T00:00:00"), e2 = new Date(D.cycleEnd+"T00:00:00");
+    const nowD = new Date(t+"T00:00:00");
+    const totalDays = Math.round((e2-s)/864e5) + 1;
+    const gone = Math.min(Math.max(Math.round((nowD-s)/864e5), 0), totalDays);
+    const leftDays = Math.max(totalDays - gone, 0);
+    let from = load("paceFrom");
+    if (!from || typeof from.safe !== "number" || from.on === t) {
+      from = {safe: safe, on: t, left: leftDays};
+      try { save("paceFrom", from); } catch (err) {}
+    }
+    const left0 = Math.max(from.left || leftDays, 1);
+    const onTrack = from.safe * Math.min(leftDays, left0) / left0;
+    const diff = Math.round((safe - onTrack) * 100) / 100;
+    const spentPc = from.safe > 0.005
+                  ? Math.min(Math.max(1 - safe/from.safe, 0), 1) : 1;
+    const timePc  = Math.min(Math.max(1 - leftDays/left0, 0), 1);
+    $("barFill").style.width = ((1-spentPc)*100).toFixed(1)+"%";
+    $("paceL").textContent = leftDays <= 1 ? "to last until payday"
+      : gbp(Math.max(safe,0)/Math.max(leftDays,1)) + " a day";
+    $("paceR").textContent = from.on === t || !(from.safe > safe) ? "" : "out of " + roundP(from.safe) + " on " + nice(from.on);
+    pb.style.display = live ? pbWas : safe < 0 ? "none" : "";
+    pb.style.visibility = typing ? "hidden" : "";
+    }
+  }
+  const box = $("upcoming");
+  $("upSum").innerHTML = (out > 0.005 ? "<b>" + gbp(out) + "</b> to go out" : "")
+    + (inn > 0.005 ? (out > 0.005 ? "<br>" : "") + "<b>" + gbp(inn) + "</b> to come in" : "");
+  if (!keepList) {
+  box.innerHTML = "";
+  const foodSays = foodTags(ev, t);
+  const foodNow = ["e", "a", "j"].map(function(o){
+    const x = nearestFood(ev.filter(e => !e.extra && foodOwner(e) === o && e.orig < 0)
+                            .sort((p, q) => p.i < q.i ? -1 : 1), t, o);
+    return x ? x.i : null;
+  });
+  const fw = foodNow[0] || foodNow[1], foodSun = fw ? ymd(addDays(new Date(fw.split("|")[0] + "T00:00:00Z"), -3)) : "";
+  const leaves = {};
+  let run = bal;
+  if (bal !== null && !isNaN(bal)) future.forEach(function(e){ run += e.a; leaves[e.i] = run; });
+  const away = e => e.moved && (e.d < D.cycleStart || e.d > D.cycleEnd);
+  const kind = e => e.skip || away(e) ? "skip" : e.i in held ? "next" : "gone";
+  const unspent = e => !e.extra && foodOwner(e) && e.a < 0 && e.foodSpent > 0.005 && !e.goneOut;
+  const next = [], later = [], gone = [], off = [];
+  ev.forEach(function(e){
+    const k = kind(e);
+    (k === "next" || (stay[e.i] && !away(e)) ? next : k === "skip" ? off : gone).push(e);
+  });
+  gone.reverse();
+  const week = ymd(addDays(new Date(t + "T00:00:00Z"), 7));
+  let cut = next.filter(e => e.d <= week).length;
+  if (cut < 5) cut = Math.min(5, next.length);
+  if (next.length - cut < 3) cut = next.length;
+  later.push.apply(later, next.splice(cut));
+  if (flash) {
+    if (later.some(e => e.i === flash)) showLater = true;
+    if (gone.some(e => e.i === flash)) showGone = true;
+  }
+  box.className = "up" + (showLater ? "" : " hidelater") + (showGone ? "" : " hidegone") + (showOff ? "" : " hideoff");
+  let day = null;
+  const put = function(e, where){
+    const k = kind(e), live = k === "next", up = where === "next" || where === "later";
+    const cls = (k === "skip" ? " skip" : k === "gone" ? " gone" : "") + (where === "later" ? " later" : "")
+              + (up && !live ? " stay" : "");
+    const food = !e.extra && foodOwner(e);
+    const due = live && !food && !e.extra && e.d <= t;
+    const bits = [];
+    if (k === "skip") bits.push(e.skip ? "didn't happen" : "moved to " + niceY(e.d) + (e.d > D.cycleEnd && e.d <= nextCycleEnd() ? ", next month" : ""));
+    if (due) bits.push(e.d === t ? "due today" : "was due " + nice(e.d));
+    if (e.h && foodSays[e.i] === "next week" && t < foodSun && e.i.split("|")[0] === foodSun) bits.push("from " + wday(foodSun));
+    else if (foodSays[e.i]) bits.push(foodSays[e.i]);
+    else if (live && foodNow.indexOf(e.i) >= 0) {
+      const sun = e.h ? e.i.split("|")[0] : ymd(addDays(new Date(e.i.split("|")[0] + "T00:00:00Z"), -3));
+      bits.push(t < sun ? "from " + wday(sun) : "left this week");
+    }
+    if (live && e.extra && e.d <= t && !e.notYet) bits.push("since your last balance");
+    if (k === "gone" && unspent(e)) bits.push("not spent");
+    if (e.extra && !isShop(e)) bits.push(e.w === "j" ? "one-off, split" : e.w === "a" ? "one-off, all " + P + "'s" : "one-off");
+    if (e.by) bits.push(e.by === "e" ? "all yours" : "all " + P + "'s");
+    if (e.moved && !away(e)) bits.push("moved from " + nice(String(e.i).split("|")[0]));
+    if (e.edited && !e.skip) bits.push("usually " + gbp(Math.abs(e.orig)));
+    if (e.goneOut && !e.skip && (up || !bits.length)) bits.push(e.a > 0 ? "landed \u2713" : "gone out \u2713");
+    if (e.notYet) bits.push(e.a > 0 ? "not landed yet" : "not out yet");
+    const r = document.createElement("div");
+    r.className = "row" + cls + (e.edited ? " amt" : "") + (e.moved ? " moved" : "") + (e.d < t ? " past" : "")
+                + (e.i === flash ? " flash" : "");
+    r.dataset.key = e.i;
+    r.setAttribute("role", "button");
+    r.innerHTML = '<span class="d">' + (day === e.d ? "" : "<b>" + dnum(e.d) + "</b>" + (e.d === t ? "today" : wday(e.d))
+          + (mon3(e.d) === mon3(t) ? "" : "<br>" + mon3(e.d)))
+      + '<span class="vh"> ' + nice(e.d) + " </span></span>"
+      + '<span class="ic" aria-hidden="true">' + icOf(e) + "</span>"
+      + '<span class="k"><span class="nm">' + esc(shown(e)) + "</span>"
+      + (bits.length ? "<small>" + esc(bits.join(" \u00b7 ")) + "</small>" : "")
+      + (due ? '<button class="btn pill due">' + (e.a > 0 ? "It's landed" : "It's gone out") + "</button>" : "")
+      + "</span>"
+      + '<span class="v' + (e.orig > 0 ? " pos" : "") + '">' + (e.orig > 0 ? "+" : "")
+      + gbp(Math.abs(e.skip ? e.orig : e.a))
+      + (live && e.i in leaves ? "<small>leaves " + gbp(leaves[e.i]) + "</small>" : "") + "</span>";
+    day = e.d;
+    r.onclick = () => openEditor(e.i, r);
+    const q = r.querySelector(".due");
+    if (q) q.onclick = ev2 => { ev2.stopPropagation(); tickGone(e.i); };
+    box.appendChild(r);
+  };
+  const fold = function(id, label, n, open, flip){
+    const b = document.createElement("button");
+    b.className = "fold"; b.id = id;
+    b.innerHTML = label + " <span>" + n + "</span>";
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+    b.onclick = function(){ flip(); closeEditor(); render(); };
+    box.appendChild(b);
+    day = null;
+  };
+  const words = function(txt, cls){
+    const n = document.createElement("div");
+    n.className = "note" + (cls || ""); n.textContent = txt;
+    box.appendChild(n);
+  };
+  next.forEach(function(e){ put(e, "next"); });
+  if (!next.length) words("No more bills before payday \u{1F389}");
+  if (later.length) {
+    fold("foldLater", "Later, before payday", later.length, showLater, () => { showLater = !showLater; });
+    later.forEach(function(e){ put(e, "later"); });
+  }
+  if (bal !== null && !isNaN(bal) && (next.length || later.length)) {
+    const end = document.createElement("div");
+    end.className = "endline";
+    end.innerHTML = '<span class="ic" aria-hidden="true">\u{1F315}</span><span class="k">Left on payday<small>'
+      + wday(nextPayday()) + " " + nice(nextPayday()) + (owedPartner > 0.005 ? ", after " + esc(P) + "'s money" : "") + "</small></span>"
+      + '<span class="ring">' + gbp(run - owedPartner)
+      + '<svg viewBox="0 0 120 46" preserveAspectRatio="none" aria-hidden="true"><path d="M22 9C52 1 96 2 110 13c11 9 3 24-26 29-30 5-68 2-78-10C-1 22 14 9 46 5c16-2 33-2 46 1"/></svg></span>';
+    box.appendChild(end);
+  }
+  if (gone.length) {
+    fold("foldGone", gone.some(e => e.a > 0) ? "Already gone or landed" : "Already gone", gone.length, showGone, () => { showGone = !showGone; stay = {}; });
+    if (showGone) words(gbp(gone.reduce(function(s, e){ return e.a < 0 && !unspent(e) ? s - e.a : s; }, 0)) + " has gone out so far this month.", " sofar");
+    gone.forEach(function(e){ put(e, "gone"); });
+  }
+  if (off.length) {
+    fold("foldOff", "Not happening", off.length, showOff, () => { showOff = !showOff; stay = {}; });
+    off.forEach(function(e){ put(e, "skip"); });
+  }
+  const rowOf = k => Array.prototype.filter.call(box.children,
+                  function(c){ return c.dataset && c.dataset.key === k && /(^| )row( |$)/.test(c.className); })[0];
+  if (openKey != null) {
+    const want = openKey, typed = halfTyped();
+    openRow = null; openKey = null;
+    const row = rowOf(want);
+    if (row) { openEditor(want, row, true); putBack(typed); }
+  }
+  if (flash) {
+    const row = rowOf(flash);
+    if (row && row.scrollIntoView) row.scrollIntoView({block: "center", behavior: "smooth"});
+    flash = null;
+  }
+  }
+  buildForms();
+  (function(){
+    const head = $("changed"), list = $("changeList");
+    const it = changeItems();
+    const n = it.applied.length + it.lost.length;
+    $("sendCard").style.display = n || lastStep ? "" : "none";
+    $("sendBox").style.display = n ? "" : "none";
+    if (!n && !lastStep) { list.style.display = "none"; list.innerHTML = ""; return; }
+    head.innerHTML = "What you've changed <span>" + (n || "") + "</span>";
+    if (it.lost.length) shownChanges = true;
+    head.setAttribute("aria-expanded", shownChanges ? "true" : "false");
+    list.style.display = shownChanges ? "" : "none";
+    const group = (name, l) => !l.length ? "" : '<h3 class="grp">' + name + " <small>" + l.length + "</small></h3>" + l.map(function(x){
+      return '<div class="ln"><span>' + esc(x.show || x.n) + "<small>" + esc(nice(x.d) + (x.tick ? "" : ", " + x.what)) + '</small></span>'
+           + '<span class="v">' + (x.off ? "<s>" : "") + gbp(x.amt) + (x.off ? "</s>" : "") + "</span></div>"; }).join("");
+    list.innerHTML = (lastStep ? '<button id="undoLast" class="btn wide" style="margin-top:10px">Undo the last thing<small>'
+        + esc(lastStep.what) + "</small></button>" : "")
+      + it.lost.map(function(x, ix){
+      return '<div class="ln"><span>' + esc(shown({n: x.n})) + '<small class="warnc">' + esc(x.what) + "</small></span>"
+           + '<button id="dropOrphan' + ix + '" class="btn link">Remove</button></div>';
+    }).join("")
+      + group("Different amount or day", it.applied.filter(x => !x.extra && !x.tick && !x.off))
+      + group("Didn't happen", it.applied.filter(x => x.off))
+      + group("Food shops and one-offs", it.applied.filter(x => x.extra))
+      + group("Gone out", it.applied.filter(x => x.tick));
+    if ($("undoLast")) $("undoLast").onclick = undo;
+    it.lost.forEach(function(x, ix){
+      const b = $("dropOrphan" + ix);
+      if (b) b.onclick = function(){
+        remember("Took off your change to " + shown({n: x.n}));
+        delete edits[x.key];
+        try { save("edits", edits); } catch (err) {}
+        orphanNote = "";
+        render();
+      };
+    });
+    head.onclick = function(){ shownChanges = !shownChanges; render(true); };
+  })();
+  renderNews();
+  renderPayCard({t: t, bal: bal, carry: carry, unset: carryUnset, owes: incomeLanded ? owes : null});
+  renderSuggestion();
+  save("edits", edits);
+  reconcileCarried();
+  renderUndo();
+}
+function renderPayCard(is){
+  const box = $("payCard");
+  const age = Math.round((new Date(is.t + "T00:00:00Z") - new Date(D.cycleStart + "T00:00:00Z")) / 864e5);
+  const kept = draft("pay"), mine = kept.m === D.cycleStart ? kept : {m: D.cycleStart};
+  const go = (id, then) => () => {
+    if (then) then();
+    const n = $(id);
+    if (n && n.scrollIntoView) n.scrollIntoView({block: "center", behavior: "smooth"});
+  };
+  const keep = more => { keepDraft("pay", Object.assign({}, mine, more)); render(true); };
+  const jobs = [
+    ["Type your balance in", is.bal !== null, go("bal", () => $("bal").focus())],
+    [is.unset ? "Put in what you had left over" : is.carry < 0 ? "Check last month was short, " + gbp(-is.carry)
+       : "Check what was left over, " + gbp(is.carry), !!mine.c,
+     go("monthCard", () => { if ($("carryEdit").style.display === "none") $("carryRow").onclick(); keep({c: 1}); })],
+    [is.owes !== null && is.owes > 0.005 ? "Send " + P + " his " + gbp(is.owes) : "Send " + P + " his share",
+     is.owes !== null && is.owes <= 0.005, go("partnerCard")]
+  ];
+  const on = age >= 0 && age <= 4 && !mine.off && !jobs.every(function(j){ return j[1]; });
+  box.style.display = on ? "" : "none";
+  $("payJobs").innerHTML = !on ? "" : jobs.map(function(j, k){
+    return '<button class="job' + (j[1] ? " done" : "") + '" id="job' + k + '"><i>' + (j[1] ? "\u2713" : "") + "</i><span>"
+         + esc(j[0]) + "</span></button>"; }).join("");
+  if (!on) return;
+  jobs.forEach(function(j, k){ $("job" + k).onclick = j[2]; });
+  $("payHide").onclick = () => keep({off: 1});
+}
+let newsText = "";
+const lookNews = () => {
+  try {
+    return load("bal") && !localStorage.getItem("spare:ui:seen")
+      ? "New look, same sums. All your ticks are still here, and the colours are at the bottom." : "";
+  } catch (e) { return ""; }
+};
+function renderNews(){
+  const say = orphanNote || newsText || lookNews();
+  $("news").style.display = say ? "" : "none";
+  $("newsText").textContent = say;
+  $("newsOk").style.display = orphanNote ? "none" : "";
+}
+function tellHer(msg){ newsText = msg || ""; renderNews(); }
+const ADD_SAYS = "Only needed if {P}'s paying some of it, or it hasn't gone out yet. Anything else, just change your balance.";
+const FOOD_SAYS = "Halve the delivery between you and {P}. Leave a box empty if there isn't one.";
+const withP = s => s.replace("{P}", P);
+const FOOD_BOXES = [["fHer", null, "e"], ["fHis", "a", "a"], ["fHh", "j", "j"]];
+function buildForms(){
+  const add = $("addBox"), food = $("foodForm");
+  const mark = P + "|" + hasHousehold();
+  if (add.dataset.made === mark) { foodLeft(); return; }
+  add.dataset.made = mark;
+  const lab = (id, words, attrs, under) => '<div class="lab"><label for="' + id + '">' + words
+    + (under ? '<small id="' + id + 'Left"></small>' : "")
+    + '</label><input id="' + id + '" class="box" ' + (attrs || 'type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"') + "></div>";
+  add.innerHTML =
+    '<button id="addBtn" class="btn dash" aria-expanded="false">+ One-off</button>'
+    + '<div id="addForm" class="ed" style="display:none">'
+    + '<div class="note" id="xMsg">' + esc(withP(ADD_SAYS)) + "</div>"
+    + '<input id="xName" class="box words" type="text" autocomplete="off" placeholder="What was it?" aria-label="What was it?">'
+    + lab("xAmt", "How much?")
+    + '<div class="seg"><button id="dirOut" class="on">Money out</button><button id="dirIn">Money in</button></div>'
+    + '<div class="seg"><button id="whoMe" class="on">Just me</button><button id="whoJoint">Split</button>'
+    + '<button id="whoThem">Just ' + esc(P) + "</button></div>"
+    + lab("xDate", "Which day?", 'type="date"')
+    + '<button id="xAdd" class="btn go">Add it</button></div>';
+  food.innerHTML = lab("fHer", "Your bit", "", true) + lab("fHis", esc(P) + "'s bit", "", true)
+    + (hasHousehold() ? lab("fHh", "Household bit", "", true) : "")
+    + lab("fDate", "Which day?", 'type="date"')
+    + '<div class="ln tot"><span>Altogether<small>check it against the receipt</small></span><b id="fTot" class="v">' + gbp(0) + "</b></div>"
+    + '<div class="note" id="fMsg">' + esc(withP(FOOD_SAYS)) + "</div>"
+    + '<button id="fAdd" class="btn go">Add it</button>';
+  const firstDay = () => { const t = today(); return t < D.cycleStart ? D.cycleStart : t > D.cycleEnd ? D.cycleEnd : t; };
+  let dir = -1, who = null;
+  const setDir = v => { dir = v; $("dirIn").className = v > 0 ? "on" : ""; $("dirOut").className = v > 0 ? "" : "on"; };
+  const setWho = v => {
+    who = v;
+    $("whoMe").className = v === null ? "on" : "";
+    $("whoJoint").className = v === "j" ? "on" : "";
+    $("whoThem").className = v === "a" ? "on" : "";
+  };
+  $("dirIn").onclick = () => setDir(1);
+  $("dirOut").onclick = () => setDir(-1);
+  $("whoMe").onclick = () => setWho(null);
+  $("whoJoint").onclick = () => setWho("j");
+  $("whoThem").onclick = () => setWho("a");
+  const keepAdd = () => keepDraft("add", $("xName").value || $("xAmt").value
+    ? {n: $("xName").value, a: $("xAmt").value, inn: dir > 0 ? 1 : 0, w: who || "", d: $("xDate").value} : null);
+  $("xName").oninput = keepAdd; $("xAmt").oninput = keepAdd; $("xDate").onchange = keepAdd;
+  [["dirIn", () => setDir(1)], ["dirOut", () => setDir(-1)], ["whoMe", () => setWho(null)], ["whoJoint", () => setWho("j")],
+   ["whoThem", () => setWho("a")]].forEach(function(p){ $(p[0]).onclick = () => { p[1](); keepAdd(); }; });
+  const openAdd = on => {
+    $("addForm").style.display = on ? "" : "none";
+    $("addBtn").textContent = on ? "Never mind" : "+ One-off";
+    $("addBtn").setAttribute("aria-expanded", on ? "true" : "false");
+    if (on && !$("xDate").value) $("xDate").value = firstDay();
+  };
+  $("addBtn").onclick = () => { const on = $("addForm").style.display === "none"; openAdd(on); if (on) keepAdd(); else keepDraft("add"); };
+  $("xAdd").onclick = () => {
+    const nm = ($("xName").value || "").trim();
+    const got = readAmount($("xAmt").value, false);
+    const amt = got.v;
+    const dt2 = $("xDate").value;
+    const no = m => { $("xMsg").textContent = m; $("xMsg").className = "note bad"; };
+    if (!nm) return no("Give it a name so you know what it was.");
+    if (got.msg) return no(got.msg + (got.msg.indexOf("positive") >= 0
+        ? " Use Money in / Money out to say which way it went." : ""));
+    if (amt === null || !isFinite(amt) || amt <= 0) return no("Put an amount in.");
+    if (!dt2) return no("Pick a date.");
+    if (dt2 < D.cycleStart) return no("That is before payday, so it belongs to the month that's finished. This one started on "
+                                      + nice(D.cycleStart) + ".");
+    if (dt2 > D.cycleEnd) return no("Not added: " + nice(dt2) + " is next month. You can add it from " + nice(nextPayday()) + ".");
+    remember("Added " + nm);
+    const rec = {d: dt2, a: dir * Math.abs(amt), n: nm};
+    if (who) rec.w = who;
+    extras.push(rec);
+    save("extras", extras);
+    askAboutOneOff(rec, "x" + (extras.length - 1));
+    $("xName").value = ""; $("xAmt").value = ""; $("xDate").value = ""; keepDraft("add");
+    $("xMsg").textContent = withP(ADD_SAYS); $("xMsg").className = "note";
+    setDir(-1); setWho(null); openAdd(false);
+    render();
+  };
+  const typing = () => {
+    foodLeft();
+    const v = {her: $("fHer").value, his: $("fHis").value, hh: $("fHh") ? $("fHh").value : ""};
+    keepDraft("food", v.her || v.his || v.hh ? Object.assign(v, {d: $("fDate").value}) : null);
+  };
+  FOOD_BOXES.forEach(function(p){ if ($(p[0])) $(p[0]).oninput = typing; });
+  $("fDate").onchange = typing;
+  const openFood = (on, quiet) => {
+    food.style.display = on ? "" : "none";
+    $("foodBtn").textContent = on ? "Never mind" : "+ Food shop";
+    $("foodBtn").className = "btn pill" + (on ? "" : " go");
+    $("foodBtn").setAttribute("aria-expanded", on ? "true" : "false");
+    if (on && !$("fDate").value) $("fDate").value = firstDay();
+    foodLeft();
+    if (on && !quiet) $("fHer").focus();
+  };
+  $("foodBtn").onclick = () => { const on = food.style.display === "none"; openFood(on); if (on) typing(); else keepDraft("food"); };
+  $("fAdd").onclick = () => {
+    const no = m => { $("fMsg").textContent = m; $("fMsg").className = "note bad"; };
+    const got = [];
+    for (const p of FOOD_BOXES) {
+      const n = $(p[0]);
+      if (!n) continue;
+      const r = readAmount(n.value, false);
+      if (r.msg) return no(r.msg);
+      if (r.v !== null && isFinite(r.v) && r.v > 0) got.push([r.v, p[1]]);
+    }
+    if (!got.length) return no("Put at least one amount in.");
+    const dt3 = $("fDate").value;
+    if (!dt3) return no("Pick a date.");
+    if (dt3 < D.cycleStart || dt3 > D.cycleEnd) return no("That date is outside this month (" + nice(D.cycleStart)
+        + " to " + nice(D.cycleEnd) + ").");
+    remember("Food shop added");
+    const first = extras.length;
+    const took = tookNow();
+    got.forEach(function(g){
+      const rec = {d: dt3, a: -Math.round(g[0] * 100) / 100, n: "Food shop", f: 1};
+      if (g[1]) rec.w = g[1];
+      const row = foodRowFor(g[1] || "e", dt3);
+      if (dt3 > readOn() && saidGone(row) && took[row.i] && took[row.i][1]) rec.g = 1;
+      extras.push(rec);
+    });
+    save("extras", extras);
+    askBalance(got.map(function(g, k){ return "x" + (first + k); }).filter(function(k){
+      return inQuestion(dt3) || extras[+k.slice(1)].g === 1; }), oneOffSays({f: 1}));
+    FOOD_BOXES.forEach(function(p){ if ($(p[0])) $(p[0]).value = ""; });
+    $("fDate").value = ""; keepDraft("food");
+    $("fMsg").textContent = withP(FOOD_SAYS); $("fMsg").className = "note";
+    stay = {};
+    openFood(false);
+    render();
+  };
+  const a = draft("add"), f = draft("food");
+  if (a.n || a.a) { $("xName").value = a.n || ""; $("xAmt").value = a.a || "";
+    setDir(a.inn ? 1 : -1); setWho(a.w || null);
+    if (a.d >= D.cycleStart && a.d <= D.cycleEnd) $("xDate").value = a.d;
+    openAdd(true); }
+  if (f.her || f.his || f.hh) {
+    $("fHer").value = f.her || ""; $("fHis").value = f.his || ""; if ($("fHh")) $("fHh").value = f.hh || "";
+    if (f.d >= D.cycleStart && f.d <= D.cycleEnd) $("fDate").value = f.d;
+    openFood(true, true);
+  }
+}
+const foodRowFor = (o, d) => nearestFood(eventsNow().filter(e => !e.extra && foodOwner(e) === o && e.orig < 0)
+                                                    .sort((a, b) => a.i < b.i ? -1 : 1), d, o);
+function foodLeft(){
+  if (!$("fHer") || $("foodForm").style.display === "none") return;
+  const list = eventsNow(), dIso = $("fDate").value || today();
+  let sum = 0;
+  FOOD_BOXES.forEach(function(p){
+    const n = $(p[0]);
+    if (!n) return;
+    const r = readAmount(n.value, false), says = $(p[0] + "Left");
+    if (r.v) sum += r.v;
+    const x = nearestFood(list.filter(e => !e.extra && foodOwner(e) === p[2] && e.orig < 0)
+                              .sort((a, b) => a.i < b.i ? -1 : 1), dIso, p[2]);
+    if (!x || x.skip) { says.textContent = ""; return; }
+    const left = pennies(x.foodBudget - x.foodSpent - (r.v || 0));
+    says.textContent = left < -0.005 ? gbp(-left) + " over" : (r.v ? "leaves " + gbp(left) : gbp(left) + " left");
+    says.className = left < -0.005 ? "warnc" : "";
+  });
+  $("fTot").textContent = gbp(pennies(sum));
+}
+function closeEditor(){ if (openRow) { openRow.remove(); openRow = null; } openKey = null; }
+function halfTyped(){
+  if (!openRow) return null;
+  const out = {};
+  openRow.querySelectorAll("input").forEach(function(n){ if (n.id && n.value !== (n.dataset.was || "")) out[n.id] = n.value; });
+  return out;
+}
+function putBack(v){ if (v) Object.keys(v).forEach(function(k){ const n = $(k); if (n) n.value = v[k]; }); }
+function tickGone(i){
+  if (String(i).charAt(0) === "x") {
+    const x = extras[Number(String(i).slice(1))], was = held[i];
+    if (!x) return;
+    const readOn = load("balOn");
+    const from = (typeof readOn === "string" && readOn) ? readOn : today();
+    const byDate = x.d <= from;
+    const now = !(x.g === 1 || (x.g !== 0 && byDate));
+    remember(shown({extra: true, f: x.f, w: x.w, n: x.n})
+             + (now ? (x.a > 0 ? " has landed" : " has gone out") : (x.a > 0 ? " hasn't landed yet" : " hasn't gone out yet")));
+    if (now === byDate) { delete x.g; } else { x.g = now ? 1 : 0; }
+    if (now && was) askBalance(i, oneOffSays(x)); else askBalance(null, x.n);
+    if (now) stay[i] = 1; else flash = i;
+    save("extras", extras);
+    closeEditor(); render();
+    return;
+  }
+  const e = D.events.filter(function(y){ return editKey(y) === i; })[0];
+  if (!e) return;
+  const nowGone = !(edits[i] && edits[i].gone);
+  const name = shown(e);
+  remember(name + (nowGone ? (e.a > 0 ? " has landed" : " has gone out") : " hasn't " + (e.a > 0 ? "landed" : "gone out") + " yet"));
+  edits[i] = edits[i] || {};
+  edits[i].gone = nowGone;
+  if (emptyEdit(edits[i])) delete edits[i];
+  recheck(i, name, !nowGone);
+  if (nowGone) stay[i] = 1; else flash = i;
+  closeEditor(); render();
+}
+function removeExtra(i){
+  const j = parseInt(String(i).slice(1), 10), x = extras[j] || {};
+  remember("Removed " + (x.n ? shown({extra: true, f: x.f, w: x.w, n: x.n}) : "it"));
+  stay = {};
+  takeOut(j);
+  extras.splice(j, 1);
+  save("extras", extras);
+  askBalance(null, x.n);
+  closeEditor();
+  render();
+}
+function openEditor(i, rowEl, force){
+  if (openRow) {
+    const o = openRow;
+    closeEditor();
+    if (!force && o.dataset.for == i) return;
+  }
+  const b = document.createElement("div");
+  b.className = "ed" + (force ? "" : " open"); b.dataset.for = i;
+  b.onclick = ev2 => ev2.stopPropagation();
+  const box = (id, words, attrs, was) => '<div class="lab"><label for="' + id + '">' + words + '</label><input id="' + id
+    + '" class="box" ' + attrs + ' data-was="' + esc(was || "") + '"' + (was ? ' value="' + esc(was) + '"' : "") + "></div>";
+  const money = ph => 'type="text" inputmode="decimal" autocomplete="off" placeholder="' + ph + '"';
+  if (String(i).charAt(0) === "x") {
+    const xj = Number(String(i).slice(1));
+    const x = extras[xj];
+    if (!x) return;
+    const called = shown({extra: true, f: x.f, w: x.w, n: x.n});
+    const cur = (x.w === "j" || x.w === "a") ? x.w : null;
+    const isIn = x.a > 0;
+    const readOn = load("balOn");
+    const from = (typeof readOn === "string" && readOn) ? readOn : today();
+    const byDate = x.d <= from;
+    const isGone = x.g === 1 || (x.g !== 0 && byDate);
+    b.innerHTML =
+      '<button id="xGone" class="btn wide' + (isGone ? " on" : "") + '">'
+      + (isIn ? "Landed" : "Gone out") + (isGone ? " \u2713" : "") + "</button>"
+      + (isGone && x.g !== 1
+         ? '<div class="note" id="xGuess">Counted as ' + (isIn ? "landed" : "gone out")
+           + " because of its date. Tap if it hasn't yet.</div>" : "")
+      + box("xeAmt", "What it came to", money(Math.abs(x.a).toFixed(2)))
+      + '<div class="note bad" id="xeMsg"></div>'
+      + '<div class="seg"><button id="xDOut" class="' + (isIn ? "" : "on") + '">Money out</button>'
+      + '<button id="xDIn" class="' + (isIn ? "on" : "") + '">Money in</button></div>'
+      + '<div class="seg"><button id="xWMe" class="' + (cur === null ? "on" : "") + '">Just me</button>'
+      + '<button id="xWJt" class="' + (cur === "j" ? "on" : "") + '">Split</button>'
+      + '<button id="xWTh" class="' + (cur === "a" ? "on" : "") + '">Just ' + esc(P) + "</button></div>"
+      + box("xeDate", "Which day?", 'type="date"', x.d)
+      + (x.f ? "" : box("xeName", "Called", 'type="text" autocomplete="off"', called))
+      + '<div class="ends"><button id="xDel" class="btn link">Remove it</button><button id="xClose" class="btn link">Close</button></div>';
+    rowEl.parentNode.insertBefore(b, rowEl.nextSibling);
+    openRow = b; openKey = i;
+    if (!force && b.scrollIntoView) b.scrollIntoView({block: "nearest"});
+    const change = (what, fn, again) => {
+      const y = extras[xj];
+      if (!y) return;
+      if (again && lastStep) lastStep.what = what; else remember(what);
+      const day = y.d, asked = isAsked(i);
+      fn(y);
+      save("extras", extras);
+      if (y.d !== day && y.g !== 1 && !tookNow()[i]) { forgetOne(i); askAboutOneOff(y, i); askBalance(); }
+      else askBalance(asked ? i : null, oneOffSays(y));
+    };
+    const tidy = () => { if (openRow === b) closeEditor(); render(); };
+    const now = (what, fn) => { change(what, fn); render(); };
+    let dated = false;
+    $("xeAmt").onchange = ev2 => {
+      const got = readAmount(ev2.target.value, false);
+      if (got.msg) { $("xeMsg").textContent = got.msg; return; }
+      if (got.v === null) return;
+      change(called + " is " + gbp(got.v) + " now",
+             y => { y.a = (y.a < 0 ? -1 : 1) * Math.round(got.v * 100) / 100; });
+      soon(tidy);
+    };
+    $("xeDate").onchange = ev2 => {
+      const v = ev2.target.value;
+      if (!v || v === x.d) return;
+      if (v < D.cycleStart || v > D.cycleEnd) {
+        $("xeMsg").textContent = "That's outside this month (" + nice(D.cycleStart) + " to " + nice(D.cycleEnd) + ").";
+        ev2.target.value = x.d;
+        return;
+      }
+      change(called + " is on " + nice(v) + " now", y => { y.d = v; if (y.g !== 1) delete y.g; }, dated);
+      dated = true;
+      whenShut(ev2.target, () => { flash = i; tidy(); });
+    };
+    if ($("xeName")) $("xeName").onchange = ev2 => {
+      const v = String(ev2.target.value || "").trim();
+      if (v && v !== x.n && v !== called) { change("Called " + v + " now", y => { y.n = v; }); soon(tidy); }
+    };
+    $("xGone").onclick = () => tickGone(i);
+    $("xDIn").onclick  = () => now(called + " is money in",  y => { y.a = Math.abs(y.a); });
+    $("xDOut").onclick = () => now(called + " is money out", y => { y.a = -Math.abs(y.a); });
+    $("xWMe").onclick = () => now(called + " is just yours", y => { delete y.w; });
+    $("xWJt").onclick = () => now(called + " is split", y => { y.w = "j"; });
+    $("xWTh").onclick = () => now(called + " is just " + P + "'s", y => { y.w = "a"; });
+    $("xDel").onclick = () => removeExtra(i);
+    $("xClose").onclick = closeEditor;
+    return;
+  }
+  const e = D.events.filter(function(x){ return editKey(x) === i; })[0];
+  if (!e) return;
+  const ed = edits[i] || {};
+  const name = shown(e);
+  const readOn = load("balOn"), from = (typeof readOn === "string" && readOn) ? readOn : today();
+  const joint = !(e.w || e.n === "Rent" || e.a > 0);
+  const about = (R && R.about && R.about[e.n]) || "";
+  b.innerHTML =
+    (about ? '<div class="note">' + esc(about) + "</div>" : "")
+    + '<div class="pair"><button id="eGone" class="btn' + (ed.gone ? " on" : "") + '">'
+    + (e.a > 0 ? "Landed" : "Gone out") + (ed.gone ? " \u2713" : "") + "</button>"
+    + '<button id="eSkip" class="btn' + (ed.skip ? " on" : "") + '">Didn\'t happen</button></div>'
+    + (!ed.gone && !ed.skip && !(i in held) && (ed.date || e.d) < from && e.a < 0
+       ? '<div class="note" id="eGuess">Counted as gone out, because its day has passed. If it hasn\'t gone yet, change the day.</div>' : "")
+    + ((e.a < 0 && ed.amount != null && !ed.gone && !ed.skip && (ed.date || e.d) <= today())
+       ? '<div id="eAskRow"><button id="eAsk" class="btn go wide">Gone out too? Tap if it has</button></div>' : "")
+    + box("eAmt", "What it came to", money(Math.abs(e.a).toFixed(2)), ed.amount != null ? String(ed.amount) : "")
+    + box("eDate", "Which day?", 'type="date"', ed.date || e.d)
+    + '<div class="note bad" id="eMsg"></div>'
+    + (joint ? '<div class="note">Whose is it, this time?</div><div class="seg" role="group"><button id="eByN" class="' + (ed.by ? "" : "on") + '">Split</button>'
+         + '<button id="eByE" class="' + (ed.by === "e" ? "on" : "") + '">All mine</button>'
+         + '<button id="eByA" class="' + (ed.by === "a" ? "on" : "") + '">All ' + esc(D.partner || "their") + "'s</button></div>" : "")
+    + '<div class="ends"><button id="eReset" class="btn link"' + (emptyEdit(ed) ? ' style="visibility:hidden"' : "")
+    + '>Put it back how it was</button><button id="eClose" class="btn link">Close</button></div>';
+  rowEl.after(b);
+  openRow = b; openKey = i;
+  if (!force && b.scrollIntoView) b.scrollIntoView({block: "nearest"});
+  const say = m => { const n = $("eMsg"); if (n) n.textContent = m || ""; };
+  const change = (what, fn, stayOpen) => {
+    remember(what);
+    const before = saidGone(rowNow(i));
+    edits[i] = edits[i] || {};
+    fn(edits[i]);
+    if (emptyEdit(edits[i])) delete edits[i];
+    recheck(i, name, before);
+    if (!stayOpen) closeEditor();
+    render();
+  };
+  $("eClose").onclick = closeEditor;
+  $("eGone").onclick = () => tickGone(i);
+  if ($("eAsk")) $("eAsk").onclick = () => tickGone(i);
+  $("eSkip").onclick = () => {
+    if (ed.skip) flash = i; else stay[i] = 1;
+    change(name + (ed.skip ? " is happening after all" : " didn't happen"), x => { x.skip = !x.skip; });
+  };
+  $("eReset").onclick = () => { remember(name + " is back how it was"); delete edits[i]; askBalance(null, e.n); closeEditor(); render(); };
+  if (joint) {
+    const by = who => change(name + (!who || ed.by === who ? " is split" : who === "e" ? " is all yours" : " is all " + P + "'s"),
+                             x => { if (!who || x.by === who) delete x.by; else x.by = who; }, true);
+    $("eByN").onclick = () => by(null);
+    $("eByE").onclick = () => by("e");
+    $("eByA").onclick = () => by("a");
+  }
+  let refused = false, noted = false;
+  $("eAmt").oninput = ev2 => {
+    const got = readAmount(ev2.target.value, false);
+    if (!got.msg && !noted) { remember("Changed what " + name + " came to"); noted = true; }
+    edits[i] = edits[i] || {};
+    if (!got.msg) {
+      if (got.v === null) delete edits[i].amount; else edits[i].amount = got.v;
+    }
+    say(got.msg);
+    refused = !!got.msg;
+    if (emptyEdit(edits[i])) delete edits[i];
+    $("eReset").style.visibility = edits[i] ? "" : "hidden";
+    render(true);
+  };
+  $("eAmt").onchange = ev2 => {
+    if (refused) return;
+    ev2.target.dataset.was = ev2.target.value;
+    askBalance();
+    soon(render);
+  };
+  let noted2 = false;
+  $("eDate").onchange = ev2 => {
+    const v = ev2.target.value;
+    if (v && v < D.cycleStart) {
+      const g = new Date(v + "T00:00:00Z");
+      g.setUTCMonth(g.getUTCMonth() + 1);
+      say("That is " + nice(v) + ", before this month started on "
+          + nice(D.cycleStart) + ". Did you mean " + nice(ymd(g)) + "?");
+      ev2.target.value = (edits[i] && edits[i].date) || e.d;
+      return;
+    }
+    const away = v && v > D.cycleEnd, far = away && v > nextCycleEnd();
+    const when = v ? niceY(v) : "";
+    const words = (!v || v === e.d ? name + " is back on " + nice(e.d)
+           : far ? name + " moved to " + when + ", which is after next month. It's come out of this month,"
+                   + " but nothing carries that far ahead, so add it again nearer the time."
+           : away && ed.skip ? name + " moved to " + when + ". It's still down as didn't happen, so it isn't in either month."
+           : away && (e.a > 0 || e.n === "Rent") ? name + " moved to " + when + ", which is next month. It's come out of this month,"
+                    + " and nothing adds it to next month's, so tell me if it's real."
+           : away ? name + " moved to " + when + ", which is next month. It's come out of this month"
+                    + " and been added to next month's."
+           : name + " moved to " + when);
+    if (noted2 && lastStep) lastStep.what = words; else remember(words);
+    noted2 = true;
+    const before = saidGone(rowNow(i));
+    edits[i] = edits[i] || {};
+    if (v && v !== e.d) edits[i].date = v; else delete edits[i].date;
+    if (emptyEdit(edits[i])) delete edits[i];
+    recheck(i, name, before);
+    whenShut(ev2.target, () => { if (!away) flash = i; if (openRow === b) closeEditor(); render(); });
+  };
+}
+function whenShut(input, fn){
+  if (document.activeElement !== input) { fn(); return; }
+  save("edits", edits);
+  render(true);
+  input.onblur = () => { input.onblur = null; soon(fn); };
+}
+function changeItems(){
+  const live = eventsNow();
+  const seen = {};
+  const applied = [];
+  live.forEach(function(e){
+    if (e.extra) {
+      seen[e.i] = 1;
+      const w = (e.a > 0 ? "money in " : "money out ") + gbp(Math.abs(e.a));
+      const whose = (e.w === "a" ? P + "'s" : e.w === "j" ? "shared" : "mine")
+                  + (e.goneOut ? (e.a > 0 ? ", landed" : ", gone out") : "")
+                  + (e.notYet ? (e.a > 0 ? ", not landed yet" : ", not out yet") : "");
+      applied.push({n: e.n, d: e.d, at: e.d, extra: true, show: shown(e), amt: Math.abs(e.a),
+                    what: (e.a > 0 ? "money in, " : "") + (e.w === "a" ? P + "'s" : e.w === "j" ? "split" : "yours"),
+                    text: w + ", " + whose});
+      return;
+    }
+    if (!(e.skip || e.edited || e.moved || e.goneOut || e.by)) return;
+    seen[e.i] = 1;
+    const was = String(e.i).split("|")[0] || e.d;
+    const long = [], short = [];
+    if (e.goneOut) { long.push("ticked off as gone out");
+                     short.push("gone out"); }
+    if (e.skip) { long.push("didn't happen"); short.push("not happening"); }
+    if (e.by) {
+      const who = e.by === "e" ? "me" : (D.partner || "them");
+      long.push("paid by " + who + " alone, not split");
+      short.push(e.by === "e" ? "all yours" : "all " + P + "'s");
+    }
+    if (e.edited) {
+      long.push("was " + gbp(Math.abs(e.orig)) + ", actually " + gbp(cameTo(e)));
+      short.push(gbp(cameTo(e)) + " instead of " + gbp(Math.abs(e.orig)));
+    }
+    if (e.moved) {
+      long.push("moved from " + nice(was) + " to " + nice(e.d));
+      short.push("moved to " + nice(e.d));
+    }
+    applied.push({n: e.n, d: was, at: e.d, show: shown(e), amt: e.skip ? Math.abs(e.orig) : e.edited ? cameTo(e) : Math.abs(e.a), off: !!e.skip,
+                  tick: !!(e.goneOut && !e.skip && !e.edited && !e.moved && !e.by),
+                  what: short.join(", "), text: long.join(", ")});
+  });
+  const lost = Object.keys(edits).filter(function(k){ return !seen[k]; })
+    .map(function(k){
+      const p = String(k).split("|");
+      return {n: p[1] || k, d: p[0] || "", lost: true, key: k,
+              what: "no longer matches any bill this month"};
+    });
+  return {applied: applied, lost: lost};
+}
+function changeText(){
+  const it = changeItems();
+  const lines = it.applied
+    .filter(function(x){ return !x.extra && !x.tick; })
+    .map(function(x){ return "- " + x.n + " (" + nice(x.d) + "): " + x.text; });
+  const ticks = it.applied.filter(function(x){ return x.tick; })
+    .map(function(x){ return "- " + x.n + " (" + nice(x.d) + ")"; });
+  const mine = it.applied.filter(function(x){ return x.extra; })
+    .map(function(x){ return "- " + x.n + " (" + nice(x.d) + "): " + x.text; });
+  let out = "Changes I made in the app, cycle " + D.cycleStart + " to "
+          + D.cycleEnd + ":\n" + (lines.length ? lines.join("\n") : "- none");
+  if (mine.length) {
+    out += "\n\nOne-offs I added (not bills, just this month):\n" + mine.join("\n");
+  }
+  if (ticks.length) {
+    out += "\n\nTicked off as already gone out:\n" + ticks.join("\n");
+  }
+  if (it.lost.length) {
+    out += "\n\nThese stopped matching anything, so they are NOT being "
+         + "applied:\n"
+         + it.lost.map(function(x){ return "- " + x.n + " (" + x.d + ")"; })
+                  .join("\n");
+  }
+  const lg = sentLog();
+  if (lg.length) {
+    const tot = lg.reduce(function(s, x){ return s + (+x.a || 0); }, 0);
+    out += "\n\nSent " + P + " this cycle: " + gbp(tot) + "\n"
+         + lg.map(function(x){
+             return "- " + (x.how === "start" ? "before the list" : x.d) + ": " + gbp(x.a);
+           }).join("\n");
+  }
+  const br = readAmount(document.getElementById("bal").value, true).v;
+  if (br !== null && isFinite(br)) {
+    out += "\n\nBalance I typed: " + gbp(br) + " on " + nice(load("balOn") || today());
+  }
+  out += (br !== null && isFinite(br) ? "\n" : "\n\n")
+       + "The app says still to send " + P + ": " + gbp(lastOwed);
+  return out + "\n\nAre any of these permanent?";
+}
+document.getElementById("mailBtn").onclick = () => {
+  const subj = "Spare app changes - " + D.cycleStart;
+  location.href = "mailto:" + D.mailTo + "?subject=" + encodeURIComponent(subj)
+                + "&body=" + encodeURIComponent(changeText());
+};
+document.getElementById("copyBtn").onclick = () => {
+  const txt = changeText();
+  const done = () => {
+    const b = document.getElementById("copyBtn");
+    b.textContent = "copied";
+    setTimeout(() => { b.textContent = "or just copy it"; }, 2000);
+  };
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, () => prompt("Copy this:", txt));
+  else prompt("Copy this:", txt);
+};
+const bal = document.getElementById("bal");
+const paid = document.getElementById("paidPartner");
+bal.addEventListener("input", () => {
+  if (!String(bal.value || "").trim() && balWas && balWas.v) { render(); return; }
+  balTyped = Date.now(); clearTimeout(balPause);
+  balPause = setTimeout(function(){ if (document.activeElement === bal) render(true); }, 1500);
+  lastStep = null; stay = {}; forgetAsked();
+  save("bal", bal.value); save("balOn", today()); save("balStale", false);
+  render();
+});
+paid.addEventListener("change", () => {
+  remember(paid.checked ? P + " has had his share" : P + " hasn't had his share yet");
+  save("paid", paid.checked);
+  save("balStale", !!paid.checked);
+  if (paid.checked) {
+    const sum = (typeof load("paidAmt") === "number") ? load("paidAmt") : 0;
+    const rest = Math.round((lastShare - sum) * 100) / 100;
+    const id = rest > 0.005 ? addSent(rest, "tick") : null;
+    save("tickId", id);
+    if (rest > 0.005 && askBalance("sent" + id, P + "'s money")) save("balStale", false);
+  } else {
+    const tid = load("tickId");
+    if (tid) saveSentLog(sentLog().filter(function(x){ return x.id !== tid; }));
+    save("tickId", null);
+    askBalance(null, P + "'s money");
+  }
+  render();
+});
+const sb = load("bal"); if (sb) bal.value = sb;
+paid.checked = !!load("paid");
+const on = load("balOn");
+document.getElementById("foot").innerHTML =
+  (D.stale
+    ? '<div class="notice"><b>This is an old setup</b><br>'
+      + 'These figures are frozen on ' + nice(D.cycleStart) + ' and will not '
+      + 'move on when the month does. Scan the QR on the laptop, copy the code '
+      + 'and paste it in - after that it works its own months out.</div>'
+    : "")
+  + (installed()
+    ? ""
+    : '<div class="notice"><b>Putting this on your home screen</b><br>'
+      + '1. Tap <b>Copy setup code</b> below.<br>'
+      + '2. Tap Share, then <b>Add to Home Screen</b>.<br>'
+      + '3. Open it from the new icon. It will ask for the code &mdash; tap '
+      + '<b>Paste</b>, then <b>Set up</b>.<br>'
+      + '<button id="copyCode" class="btn go wide" style="margin:10px 0">Copy setup code</button>'
+      + '<small>An installed app cannot see '
+      + 'anything Safari saved, and it launches at a fixed address, so the code '
+      + 'has to travel by clipboard. It still never leaves your phone.</small></div>')
+  + (D.stale
+      ? "old-style setup &mdash; paste a new code"
+      : (function () {
+          const days = Math.round(
+            (new Date(today() + "T00:00:00") - new Date(D.built + "T00:00:00"))
+            / 864e5);
+          if (days > 45) {
+            return '<span class="warnc">Your bills were last changed on ' + nice(D.built)
+              + ', ' + days + ' days old. It should update itself '
+              + 'whenever you open this. If it has not, tell me.</span>';
+          }
+          return '<span id="upTo">Your bills were last changed on ' + nice(D.built) + "</span>";
+        })())
+  + '<br><button id="updateLink" class="btn link quiet">Something wrong? Paste a new setup code</button>';
+const cc = document.getElementById("copyCode");
+if (cc) cc.addEventListener("click", () => {
+  let code = "";
+  let isKey = false;
+  try {
+    const k = localStorage.getItem("spare:key");
+    if (k) { code = k; isKey = true; }
+  } catch (e) {}
+  if (!code && location.hash.indexOf("#k=") === 0) {
+    code = location.hash.slice(3); isKey = true;
+  }
+  try { if (!code) code = localStorage.getItem("spare:code") || ""; } catch (e) {}
+  if (!code && location.hash.indexOf("#r=") === 0) code = location.hash.slice(3);
+  if (!code) { cc.textContent = "no code stored - scan the QR again"; return; }
+  if (!isKey
+      && (code.split("~").length !== 3
+          || code.split("~")[0].split(",").length !== 7)) {
+    cc.textContent = "that stored code is out of date - rescan the QR";
+    return;
+  }
+  const done = () => {
+    cc.textContent = isKey
+      ? "copied - now open Spare from your home screen and paste it in"
+      : "copied - now Share, Add to Home Screen";
+    setTimeout(() => { cc.textContent = "Copy setup code"; }, 4000);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(done, () => prompt("Copy this:", code));
+  } else {
+    prompt("Copy this:", code);
+  }
+});
+let balWas = null, balTyped = 0, balPause = null;
+bal.addEventListener("focus", () => {
+  balWas = {v: load("bal"), on: load("balOn"), stale: load("balStale"), took: tookNow(), ask: load("suggest"), guess: load("guess")};
+  setTimeout(() => { try { bal.setSelectionRange(0, bal.value.length); } catch (e) {} }, 0);
+});
+bal.addEventListener("blur", () => {
+  soon(render);
+  if (balWas && balWas.v && !String(bal.value || "").trim()) {
+    bal.value = balWas.v;
+    save("bal", balWas.v); save("balOn", balWas.on); save("balStale", balWas.stale);
+    keepTaken(balWas.took);
+    if (balWas.ask) save("suggest", balWas.ask);
+    if (balWas.guess) save("guess", balWas.guess);
+    soon(render);
+  }
+  balWas = null;
+});
+$("balNeg").onclick = () => {
+  const v = String(bal.value || "").trim(), n = readAmount(v, true).v;
+  if (n === null) return;
+  remember("Your balance is " + (v.charAt(0) === "-" ? "in the black" : "overdrawn"));
+  const s = waitingOffer(), took = tookNow(), own = guessed();
+  const off = own ? 0 : pennies(Object.keys(took).reduce(function(t, k){ return t + took[k][1]; }, 0));
+  bal.value = off ? pennies(2 * off - n).toFixed(2) : v.charAt(0) === "-" ? v.slice(1) : "-" + v;
+  save("bal", bal.value);
+  if (own) { forgetAsked(); save("balOn", today()); }
+  else { keepTaken(took); if (s) saveOffer(readAmount(bal.value, true).v, partsOf(s)); }
+  render();
+};
+$("whyHead").onclick = () => { whyOpen = !whyOpen; render(true); };
+$("sumsHead").onclick = () => {
+  const box = $("sumsBox"), open = box.style.display === "none";
+  box.style.display = open ? "" : "none";
+  $("sumsHead").setAttribute("aria-expanded", open ? "true" : "false");
+};
+$("newsOk").onclick = () => {
+  if (!orphanNote && !newsText) { try { localStorage.setItem("spare:ui:seen", "3"); } catch (e) {} }
+  tellHer("");
+};
+let carryMinus = false;
+function setCarryWay(minus){
+  carryMinus = !!minus;
+  $("cPlus").className = minus ? "" : "on"; $("cMinus").className = minus ? "on" : "";
+}
+$("cPlus").onclick = ev2 => { ev2.stopPropagation(); setCarryWay(false); };
+$("cMinus").onclick = ev2 => { ev2.stopPropagation(); setCarryWay(true); };
+$("undoBtn").onclick = undo;
+$("undoIn").onclick = undo;
+const LOOKS = [["midnight", "Midnight", "#9d63f7"], ["thistle", "Thistle", "#c9c4f2"],
+               ["candle", "Candlelit", "#f0935a"], ["spell", "Spell jar", "#43b594"], ["quiet", "Quiet", "#3a2a55"]];
+function drawLooks(){
+  const box = $("looks");
+  let now = "midnight";
+  try { now = localStorage.getItem("spare:look") || now; } catch (e) {}
+  box.innerHTML = LOOKS.map(function(l){
+    return '<button id="look-' + l[0] + '" class="' + (l[0] === now ? "on" : "") + '"><i style="background:'
+         + l[2] + '"></i>' + l[1] + "</button>";
+  }).join("");
+  LOOKS.forEach(function(l){
+    $("look-" + l[0]).onclick = function(){
+      try { localStorage.setItem("spare:look", l[0]); } catch (e) {}
+      document.documentElement.setAttribute("data-look", l[0]);
+      drawLooks();
+    };
+  });
+}
+drawLooks();
+(function carryEditor(){
+  const save2 = document.getElementById("cSave");
+  if (!save2) return;
+  save2.onclick = (ev) => {
+    ev.stopPropagation();
+    const box = document.getElementById("cAmt");
+    const msg = document.getElementById("cMsg");
+    const txt = String(box.value || "").trim();
+    if (txt === "") {
+      remember("Changed what was carried over");
+      localStorage.removeItem(K + ":carry");
+      localStorage.removeItem(K + ":carryFrom");
+      msg.textContent = "";
+      document.getElementById("carryEdit").style.display = "none";
+      render();
+      return;
+    }
+    const got = readAmount(txt, true);
+    if (got.msg) { msg.textContent = got.msg; return; }
+    remember("Changed what was carried over");
+    save("carry", carryMinus && got.v > 0 ? -got.v : got.v);
+    save("carryFrom", "you set this");
+    msg.textContent = "";
+    document.getElementById("carryEdit").style.display = "none";
+    render();
+  };
+  const amt = document.getElementById("cAmt");
+  if (amt) amt.onclick = ev => ev.stopPropagation();
+})();
+function b64uToBytes(s){
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function b64ToBytes(s){
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function fetchRules(keyB64){
+  const res = await fetch("rules.enc?t=" + Date.now(), {cache: "no-store"});
+  if (!res.ok) throw new Error("http " + res.status);
+  const blob = await res.json();
+  const key = await crypto.subtle.importKey(
+    "raw", b64uToBytes(keyB64), {name: "AES-GCM"}, false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt(
+    {name: "AES-GCM", iv: b64ToBytes(blob.n)}, key, b64ToBytes(blob.c));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+function stableJSON(v){
+  if (v === null || typeof v !== "object") return JSON.stringify(v);
+  if (Array.isArray(v)) return "[" + v.map(stableJSON).join(",") + "]";
+  return "{" + Object.keys(v).sort().map(
+    k => JSON.stringify(k) + ":" + stableJSON(v[k])).join(",") + "}";
+}
+function whatChanged(was, now){
+  if (!was || !was.bills || !now || !now.bills) return "";
+  const sig = b => [b.a, b.e, b.o, b.u || "", b.w || "", b.s || "", b.f || "", b.h || ""].join("|");
+  const by = l => { const m = {}; l.forEach(function(b){ (m[b.n] = m[b.n] || []).push(b); }); return m; };
+  const A = by(was.bills), B = by(now.bills), bits = [];
+  const live = l => l.filter(function(b){ return !b.u || b.u >= today(); });
+  Object.keys(B).forEach(function(n){
+    const x = live(A[n] || []), y = live(B[n]), name = shown(y[0] || B[n][0]);
+    if (!x.length && y.length) bits.push(name + " is new, " + gbp(y[0].a) + (y[0].s > today() ? " from " + niceY(y[0].s) : ""));
+    else if (x.length && !y.length) bits.push(name + " has stopped");
+    else if (x.length && y.length && x.map(sig).join() !== y.map(sig).join()) {
+      const later = y.filter(function(b){ return b.s && !x.some(function(q){ return sig(q) === sig(b); }); })[0];
+      const a = x[0], b = y[0], say = [];
+      if (y.length > 1 && later) say.push("is " + gbp(later.a) + " from " + niceY(later.s));
+      else if (x.length > 1 || y.length > 1) say.push("has changed");
+      else {
+        if (a.a !== b.a) say.push(b.s > today() ? "is " + gbp(b.a) + " from " + niceY(b.s) : "is " + gbp(b.a) + " now, it was " + gbp(a.a));
+        if (b.u && b.u !== a.u) say.push("stops after " + niceY(b.u));
+        if (!say.length) say.push(a.w !== b.w ? "is " + (b.w === "e" ? "all yours" : b.w === "a" ? "all " + P + "'s" : "split") + " now"
+                                : a.e !== b.e || a.o !== b.o ? "goes out on a different day" : "has changed");
+      }
+      bits.push(name + " " + listOf(say));
+    }
+  });
+  Object.keys(A).forEach(function(n){ if (!B[n] && live(A[n]).length) bits.push(shown(A[n][0]) + " has gone"); });
+  const I = by(was.income || []), J = by(now.income || []);
+  Object.keys(J).forEach(function(n){
+    const a = (I[n] || [])[0], b = J[n][0];
+    if (!a) bits.push(n + " is new, " + gbp(b.a));
+    else if (a.a !== b.a) bits.push(n + " is " + gbp(b.a) + " now, it was " + gbp(a.a));
+    else if (a.e !== b.e || a.o !== b.o) bits.push(n + " lands on a different day");
+  });
+  Object.keys(I).forEach(function(n){ if (!J[n]) bits.push(n + " has gone"); });
+  if (!bits.length && ["hers", "his", "rentSplit"].some(function(k){ return was[k] !== now[k]; })) bits.push("How it's split between you has changed");
+  return bits.join(". ");
+}
+async function refreshRules(){
+  let keyB64 = null;
+  try { keyB64 = localStorage.getItem("spare:key"); } catch (e) {}
+  if (!keyB64) return "no key";
+  if (!window.crypto || !crypto.subtle || !window.fetch) return "no crypto";
+  let incoming;
+  try {
+    incoming = await fetchRules(keyB64);
+  } catch (e) {
+    const bad = /operation|decrypt|cipher/i.test(String(e && e.message));
+    if (bad && R) {
+      if ($("news")) tellHer("This phone's setup key no longer opens the "
+                           + "rules, so it will not pick up bill changes. "
+                           + "Ask for a new setup code.");
+    }
+    return "failed: " + (e && e.message);
+  }
+  const now = JSON.stringify(incoming);
+  const nowKey = stableJSON(incoming);
+  const wasEmpty = !R;
+  let before = null;
+  try { before = localStorage.getItem("spare:rules"); } catch (e) {}
+  let beforeKey = null;
+  try { beforeKey = before === null ? null : stableJSON(JSON.parse(before)); }
+  catch (e) { beforeKey = before; }
+  try { localStorage.setItem("spare:rules", now); } catch (e) {}
+  const up = document.getElementById("upTo");
+  if (up) up.textContent = "Up to date, checked just now";
+  if (beforeKey === nowKey && !wasEmpty) return "unchanged";
+  let old = null;
+  try { old = JSON.parse(before); } catch (e) {}
+  R = incoming;
+  D = buildModel(R, today());
+  try { rematchEdits(); } catch (e) {}
+  if (wasEmpty) { location.reload(); return "reloaded"; }
+  try { askBalance(); } catch (e) {}
+  render();
+  const said = whatChanged(old, incoming);
+  if (before === null) tellHer("Setup received.");
+  else if (said) tellHer("Your bills were updated. " + said + ".");
+  return "updated";
+}
+window.__rulesRefresh = refreshRules;
+(function balSuggestButtons(){
+  const yes = document.getElementById("balYes");
+  const no = document.getElementById("balNo");
+  if (!yes || !no) return;
+  yes.onclick = function () {
+    const s = load("suggest");
+    if (!s || typeof s.to !== "number") return;
+    remember("Your balance is " + gbp(s.to));
+    const b = document.getElementById("bal");
+    b.value = s.to.toFixed(2);
+    const was = s.fresh ? {} : tookNow();
+    save("bal", b.value); save("balStale", false);
+    if (s.fresh || !load("balOn")) save("balOn", today());
+    if (s.fresh) save("guess", 1);
+    answered(s.fresh ? takenByGuess() : partsOf(s), true, was);
+    save("suggest", null);
+    render();
+  };
+  no.onclick = function () {
+    const s = load("suggest");
+    if (s && s.fresh) save("estNo", true); else if (s) answered(partsOf(s), false);
+    save("suggest", null); render();
+  };
+})();
+(function paidAmtBox(){
+  const go = document.getElementById("paidAmtGo");
+  if (!go) return;
+  go.onclick = function () {
+    const el = document.getElementById("paidAmtIn");
+    const msg = document.getElementById("paidAskMsg");
+    const got = readAmount(el.value, false);
+    if (got.msg) { msg.textContent = got.msg; return; }
+    if (got.v === null) { msg.textContent = "Put the amount you sent in."; return; }
+    if (document.getElementById("paidAsk").dataset.all) {
+      remember("Started again: " + gbp(got.v) + " sent to " + P);
+      sentAltogether(got.v);
+      save("tickId", null); save("paid", false); save("balStale", false);
+      document.getElementById("paidPartner").checked = false;
+    } else if (got.v > 0) {
+      remember("Sent " + P + " " + gbp(got.v));
+      const id = addSent(got.v, "typed");
+      askBalance("sent" + id, P + "'s money");
+    }
+    el.value = "";
+    msg.textContent = "";
+    askOpen = false;
+    document.getElementById("paidAsk").style.display = "none";
+    render();
+  };
+  const ss = document.getElementById("sentSome");
+  if (ss) ss.onclick = function () { askOpen = askOpen ? false : "add"; render(); if (askOpen) $("paidAmtIn").focus(); };
+})();
+try { fromOldPage(); fromOldTicks(); askBalance(); } catch (e) {}
+render();
+(function () {
+  try {
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().then(function (granted) {
+        window.__persisted = granted;
+      }, function () { window.__persisted = null; });
+    }
+  } catch (e) {   }
+})();
+(function () {
+  try {
+    const installed = window.navigator.standalone === true
+      || (window.matchMedia
+          && window.matchMedia("(display-mode: standalone)").matches);
+    if (installed || !window.isSecureContext) return;
+    const box = document.getElementById("foot");
+    if (!box) return;
+    const w = document.createElement("div");
+    w.className = "note warnc";
+    w.style.marginTop = "10px";
+    w.textContent = "You are in the browser, not the installed app. Anything "
+      + "you change here can be cleared after a week without warning. Add it to "
+      + "your Home Screen with \u201cOpen as Web App\u201d switched ON, and "
+      + "use the icon.";
+    box.parentNode.insertBefore(w, box);
+  } catch (e) {   }
+})();
+window.__rulesReady = refreshRules();
+window.__lastRefresh = Date.now();
+window.__refreshing = false;
+function refreshOnReturn(){
+  if (document.visibilityState !== "visible") return;
+  if (window.__refreshing) return;
+  if (Date.now() - window.__lastRefresh < 30000) return;
+  window.__refreshing = true;
+  window.__lastRefresh = Date.now();
+  window.__rulesReady = refreshRules().then(function (r) {
+    window.__refreshing = false;
+    return r;
+  }, function (e) { window.__refreshing = false; throw e; });
+}
+document.addEventListener("visibilitychange", refreshOnReturn);
+window.addEventListener("pageshow", refreshOnReturn);
+let shownDay = today();
+function newDay(){
+  if (document.visibilityState !== "visible") return;
+  if (Object.keys(stay).length) { stay = {}; if (!openRow) render(); }
+  const t = today();
+  if (t === shownDay) return;
+  shownDay = t;
+  if (t > D.cycleEnd || t < D.cycleStart) { location.reload(); return; }
+  render();
+}
+document.addEventListener("visibilitychange", newDay);
+window.addEventListener("pageshow", newDay);
+document.getElementById("updateLink").addEventListener("click", function (e) {
+  e.preventDefault();
+  const box = document.getElementById("updateBox");
+  if (box.innerHTML) { box.innerHTML = ""; return; }
+  box.innerHTML =
+    '<div class="card form"><div class="note">Only if Seph has given you one. '
+    + 'Your balance and any changes you have made this '
+    + 'month stay exactly as they are.</div>'
+    + '<textarea id="upIn" class="box" rows="3" placeholder="paste the setup code here"></textarea>'
+    + '<div class="pair"><button id="upPaste" class="btn">Paste</button>'
+    + '<button id="upGo" class="btn go">Update</button></div>'
+    + '<div id="upMsg" class="note bad"></div></div>';
+  const field = document.getElementById("upIn");
+  const msg = document.getElementById("upMsg");
+  document.getElementById("upPaste").onclick = function () {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (t) { field.value = t; },
+        function () { msg.textContent = "Your phone would not hand over the "
+                                      + "clipboard - hold down in the box and "
+                                      + "tap Paste instead."; });
+    } else {
+      msg.textContent = "Hold down in the box above and tap Paste.";
+    }
+  };
+  document.getElementById("upGo").onclick = function () {
+    const raw = (field.value || "").trim();
+    if (!raw) { msg.textContent = "Nothing in the box yet."; return; }
+    const kraw = raw.indexOf("#k=") >= 0 ? raw.slice(raw.indexOf("#k=") + 3) : raw;
+    if (/^[A-Za-z0-9_-]{42,44}$/.test(kraw)) {
+      localStorage.setItem("spare:pendingkey", kraw);
+      location.reload();
+      return;
+    }
+    const code = raw.indexOf("#r=") >= 0 ? raw.slice(raw.indexOf("#r=") + 3) : raw;
+    try {
+      const parts = code.split("~");
+      if (parts.length !== 3 || parts[0].split(",").length !== 7) {
+        throw new Error(parts.length > 1 && parts[0].split(",").length > 10
+          ? "that is an old-style code - scan the new QR"
+          : "that code looks cut short - copy the whole thing");
+      }
+      localStorage.setItem("spare:pending", code);
+      location.reload();
+    } catch (err) {
+      msg.textContent = err.message || String(err);
+    }
+  };
+});
+</script>
+<script>
+if (window.isSecureContext && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js");
+}
+</script>
+</body></html>
