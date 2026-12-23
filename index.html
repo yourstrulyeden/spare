@@ -296,6 +296,9 @@
   </div>
   <button class="fold" id="hisHead" aria-expanded="false">Where that comes from</button>
   <div id="hisBox" style="display:none"></div>
+  <button id="tabTake" class="btn wide" style="display:none;margin-top:10px"></button>
+  <button class="fold" id="tabHead" aria-expanded="false" style="display:none"></button>
+  <div id="tabBox" style="display:none"></div>
 </section>
 <section class="card">
   <div class="head"><h2>Coming up</h2><span class="x" id="upSum"></span></div>
@@ -926,7 +929,7 @@ function eventsNow(){
   const mine = extras.map((x,j) => ({i: "x"+j, d: x.d, a: x.a, n: x.n,
                                      skip: false, edited: false, moved: false,
                                      extra: true, orig: x.a,
-                                     goneOut: x.g === 1, notYet: x.g === 0, bill: movedHere(x) ? 1 : 0,
+                                     goneOut: x.g === 1, notYet: x.g === 0, bill: movedHere(x) ? 1 : 0, tab: x.tab ? 1 : 0,
                                      w: (x.w === "j" || x.w === "a") ? x.w : null}))
                      .filter(x => x.d >= D.cycleStart && x.d <= D.cycleEnd);
   applyFoodShops(fromRules);
@@ -1074,7 +1077,7 @@ function gotAway(key, ev){
   }
   if (one) {
     const x = extras[+one[1]];
-    return x && (x.g === 1 || (x.g !== 0 && goneByDate(x, readOn()))) ? x.a : 0;
+    return x && !x.tab && (x.g === 1 || (x.g !== 0 && goneByDate(x, readOn()))) ? x.a : 0;
   }
   const e = ev.filter(function(x){ return x.i === key; })[0];
   if (!e) return null;
@@ -1257,7 +1260,7 @@ function newMonthEstimate(t){
     if (pb.v === null || pb.msg) return null;
     let inn = 0, out = 0;
     eventsNow().forEach(function(e){
-      if (!e.a || e.notYet || e.d < D.cycleStart || e.d > D.cycleEnd || (e.d > t && !e.goneOut)) return;
+      if (!e.a || e.tab || e.notYet || e.d < D.cycleStart || e.d > D.cycleEnd || (e.d > t && !e.goneOut)) return;
       if (e.a > 0) inn += e.a;
       else if ((e.extra && !(e.bill && e.d === t)) || e.goneOut || (e.d < t && !(foodOwner(e)
                && ymd(addDays(new Date(e.i.split("|")[0] + "T00:00:00Z"), e.h ? 6 : 3)) >= t))) out -= e.a;
@@ -1496,7 +1499,7 @@ function toCome(anchor){
       && ymd(addDays(new Date(e.i.split("|")[0] + "T00:00:00Z"), e.h ? 6 : 3)) >= anchor;
   return e => ((e.a < 0 && (!e.extra || e.bill)) ? (e.d >= anchor || e.notYet || foodWeekOpen(e))
                                                         : (e.d > anchor || e.notYet))
-                                && !e.goneOut && e.d <= D.cycleEnd;
+                                && !e.tab && !e.goneOut && e.d <= D.cycleEnd;
 }
 function render(keepList){
   const t = today();
@@ -1635,6 +1638,7 @@ function render(keepList){
     $("sentAgain").onclick = function(){ askOpen = "all"; render(); $("paidAmtIn").focus(); };
     $("askHis").onclick = function(){ $("mailBtn").onclick(); };
   })();
+  renderTab();
   let pnote = "";
   if (sentAny && Math.abs(owes) > 0.005) {
     pnote = "You've sent " + gbp(sentSoFar) + " and his share is " + gbp(shareNow) + ". "
@@ -2012,7 +2016,7 @@ function render(keepList){
   }
   if (gone.length) {
     fold("foldGone", gone.some(e => e.a > 0) ? "Already gone or landed" : "Already gone", gone.length, showGone, () => { showGone = !showGone; stay = {}; });
-    if (showGone) words(gbp(gone.reduce(function(s, e){ return e.a < 0 && !unspent(e) ? s - e.a : s; }, 0)) + " has gone out so far this month.", " sofar");
+    if (showGone) words(gbp(gone.reduce(function(s, e){ return e.a < 0 && !e.tab && !unspent(e) ? s - e.a : s; }, 0)) + " has gone out so far this month.", " sofar");
     gone.forEach(function(e){ put(e, "gone"); });
   }
   if (off.length) {
@@ -2111,6 +2115,33 @@ function render(keepList){
   save("edits", edits);
   reconcileCarried();
   renderUndo();
+}
+let tabOpen = false;
+function renderTab(){
+  const all = (R && R.tab) || [], sum = l => pennies(l.reduce((t, x) => t + x.a, 0));
+  const live = all.filter(x => !x.w), now = live.filter(x => x.d <= D.cycleStart), next = live.filter(x => x.d === nextPayday());
+  const later = live.filter(x => x.d > nextPayday()), waits = all.filter(x => x.w);
+  const done = extras.some(x => x.tab), due = done ? 0 : sum(now), head = $("tabHead"), box = $("tabBox"), take = $("tabTake");
+  take.style.display = Math.abs(due) > 0.005 ? "" : "none";
+  take.textContent = due > 0 ? "Take the " + gbp(due) + " he owes you off it" : "Add the " + gbp(-due) + " you owe him to it";
+  take.onclick = function(){
+    remember(due > 0 ? "Took the " + gbp(due) + " " + P + " owed you off what you send him" : "Added the " + gbp(-due) + " you owed " + P + " to what you send him");
+    extras.push({d: today(), a: -due, n: due > 0 ? "What " + P + " owed you" : "What you owed " + P, w: "a", tab: 1});
+    save("extras", extras);
+    render();
+  };
+  const show = due ? now : next, tot = sum(show);
+  head.style.display = live.length || waits.length ? "" : "none";
+  head.setAttribute("aria-expanded", tabOpen ? "true" : "false");
+  head.innerHTML = (Math.abs(tot) > 0.005 ? (tot > 0 ? "He owes you " : "You owe him ") + gbp(Math.abs(tot)) + " from before" : "What he owes you from before")
+    + " <span>" + (due ? "now" : Math.abs(tot) > 0.005 ? "on payday" : "") + "</span>";
+  head.onclick = function(){ tabOpen = !tabOpen; render(true); };
+  box.style.display = tabOpen ? "" : "none";
+  const ln = x => '<div class="ln"><span>' + esc(x.n) + (x.w ? "<small>" + esc(x.w) + "</small>" : "") + '</span><span class="v">' + (x.a < 0 ? "\u2212" : "") + gbp(Math.abs(x.a)) + "</span></div>";
+  const days = later.map(x => x.d).filter((d, k, l) => l.indexOf(d) === k).sort();
+  box.innerHTML = !tabOpen ? "" : show.map(ln).join("")
+    + (days.length ? '<div class="note" style="margin-top:8px">After that, ' + listOf(days.map(d => gbp(sum(later.filter(x => x.d === d))) + " on " + nice(d))) + ".</div>" : "")
+    + (waits.length ? '<h3 class="grp">Not counted yet</h3>' + waits.map(ln).join("") : "");
 }
 function renderPayCard(is){
   const box = $("payCard");
