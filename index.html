@@ -701,6 +701,7 @@ const $ = id => document.getElementById(id);
 const pennies = n => Math.round(n * 100) / 100;
 const roundP = n => gbp(n).replace(/\.00$/, "");
 const listOf = l => l.length < 2 ? (l[0] || "") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1];
+const capital = s => /^[a-z]+ /.test(s) ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 let fingerAt = 0;
 if (document.body && document.body.addEventListener) {
   document.body.addEventListener("pointerdown", function(){ fingerAt = Date.now(); }, true);
@@ -1096,6 +1097,18 @@ function forgetOne(k){
   if (s) saveOffer(s.from, partsOf(s).filter(function(p){ return p[0] !== k; }));
 }
 const isAsked = k => !!tookNow()[k] || partsOf(waitingOffer()).some(function(p){ return p[0] === k; });
+function countsNow(){
+  const on = {}, why = [];
+  let off = 0;
+  partsOf(waitingOffer()).forEach(function(p){
+    const now = p.length > 3 ? p[3] : p[2], had = pennies(now - p[2]);
+    const fresh = Math.max(pennies(Math.max(now, 0) - Math.max(had, 0)), 0), sure = pennies(p[2] - fresh);
+    if (fresh && !had) on[p[0]] = p[1];
+    if (sure) { off += sure; if (why.indexOf(p[1]) < 0) why.push(p[1]); }
+  });
+  return {off: pennies(off), on: on, why: listOf(why)};
+}
+const lowest = (from, list) => list.reduce(function(r, e){ const n = r[0] + e.a; return [n, Math.min(r[1], n)]; }, [from, from])[1];
 let held = {};
 const rowNow = i => eventsNow().filter(function(e){ return e.i === i; })[0];
 function wouldHold(i){
@@ -1479,6 +1492,8 @@ function render(keepList){
   const anchor = (typeof balOnNow === "string" && balOnNow) ? balOnNow : t;
   const stale = anchor < t;
   const future = ev.filter(toCome(anchor));
+  const asks = countsNow(), has = bal === null || !asks.off ? bal : pennies(bal + asks.off);
+  const route = ev.filter(e => toCome(anchor)(e) || (e.i in asks.on && stale && e.d > anchor && e.d <= D.cycleEnd));
   const out = future.reduce((s,e)=> e.a<0 ? s-e.a : s, 0);
   const inn = future.reduce((s,e)=> e.a>0 ? s+e.a : s, 0);
   const incomeLanded = D.inADate <= anchor;
@@ -1704,19 +1719,22 @@ function render(keepList){
     pb.style.display = "none";
     $("whyHead").style.display = "none"; $("whyBox").style.display = "none";
   } else {
-    let run = bal, low = bal, lowOn = t;
+    let run = has, low = has, lowOn = t;
     let goes = 0, comes = 0, food = 0, lowGoes = 0, lowComes = 0, lowFood = 0;
+    let said = [], lowSaid = [];
     let lastOk = null, stop = null;
-    for (const e of future) {
+    for (const e of route) {
       run += e.a;
-      if (e.a < 0) { goes -= e.a; if (foodOwner(e) && !e.extra) food -= e.a; } else comes += e.a;
-      if (run < low) { low = run; lowOn = e.d; lowGoes = goes; lowComes = comes; lowFood = food; }
+      if (e.a < 0) { goes -= e.a; if (foodOwner(e) && !e.extra) food -= e.a; }
+      else if (e.i in asks.on) said = said.concat(e); else comes += e.a;
+      if (run < low) { low = run; lowOn = e.d; lowGoes = goes; lowComes = comes; lowFood = food; lowSaid = said; }
       if (!stop) { if (run - owedPartner >= -0.005) lastOk = e; else if (e.a < 0) stop = e; }
     }
-    const safe = Math.min(bal, low) - owedPartner;
-    try { save("leftover", Math.round(safe * 100) / 100); } catch (e) {}
-    const tillPay = lowOn >= ymd(addDays(new Date(D.cycleEnd + "T00:00:00Z"), -3)) || !(low < bal);
-    const lands = future.filter(function(e){ return e.a > 0 && e.d >= lowOn; })[0];
+    const safe = Math.min(has, low) - owedPartner;
+    try { save("leftover", pennies(lowest(bal, future) - owedPartner)); } catch (e) {}
+    const tillPay = lowOn >= ymd(addDays(new Date(D.cycleEnd + "T00:00:00Z"), -3)) || !(low < has);
+    const lands = route.filter(function(e){ return e.a > 0 && e.d >= lowOn; })[0];
+    const without = Object.keys(asks.on).filter(function(k){ return !lowSaid.some(function(e){ return e.i === k; }); }).map(function(k){ return asks.on[k]; });
     const live = document.activeElement === $("bal") && Date.now() - balTyped < 1400, typing = safe < 0 && live;
     $("safeLabel").textContent = safe < 0 && !typing ? "You're short by" : "Safe to spend";
     const big = gbp(safe < 0 ? -safe : safe);
@@ -1729,10 +1747,11 @@ function render(keepList){
                 + (stop.d === t ? " today." : " on " + wlong(stop.d) + " " + long(stop.d) + ".")
          : gbp(owedPartner) + " of what's in there is " + P + "'s.")
       : tillPay ? "after every bill and all the food money, until payday"
-      : lands ? "after every bill and all the food money, until " + shown(lands) + " lands on " + wday(lands.d) + " " + nice(lands.d)
+      : lands ? "after every bill and all the food money" + (lands.i in asks.on ? "" : ", until " + shown(lands) + " lands on " + wday(lands.d) + " " + nice(lands.d))
       : "until " + wlong(lowOn) + " " + long(lowOn) + ", the day your account gets lowest";
     const say = [];
     let warn = false;
+    if (without.length) say.push("That's without " + esc(listOf(without)) + ", until you've answered.");
     if (stale) {
       warn = true;
       say.push("This balance is from " + (age === 1 ? "yesterday" : age < 7 ? wlong(anchor) : long(anchor))
@@ -1768,7 +1787,7 @@ function render(keepList){
     }
     if ($("goStop")) $("goStop").onclick = function(){ flash = stop.i; render(); };
     const bf = $("balFresh");
-    if (bf) bf.onclick = function () { save("balStale", false); render(); };
+    if (bf) bf.onclick = function () { remember("That balance is from after you sent it"); save("balStale", false); render(); };
     $("whyHead").style.display = "";
     $("whyHead").setAttribute("aria-expanded", whyOpen ? "true" : "false");
     $("whyBox").style.display = whyOpen ? "" : "none";
@@ -1779,9 +1798,11 @@ function render(keepList){
     const by = "by " + long(lowOn);
     $("whyBox").innerHTML =
       ln("In your account", gbp(bal), stale ? "on " + long(anchor) : "")
+      + (asks.off ? ln(esc(capital(asks.why)), (asks.off < 0 ? "\u2212" : "+") + gbp(Math.abs(asks.off)), "counted until you answer") : "")
       + (lowGoes - lowFood > 0.005 ? ln("Bills still to go out", "\u2212" + gbp(lowGoes - lowFood), by) : "")
       + (lowFood > 0.005 ? ln("Food and household money", "\u2212" + gbp(lowFood), by) : "")
       + (lowComes > 0.005 ? ln("Coming in before then", "+" + gbp(lowComes)) : "")
+      + lowSaid.map(function(e){ return ln(esc(capital(asks.on[e.i])), "+" + gbp(e.a), "counted until you answer"); }).join("")
       + (owedPartner > 0.005 ? ln("What you owe " + esc(P), "\u2212" + gbp(owedPartner)) : "")
       + ln("<b>" + (safe < 0 && !typing ? "Short by" : "Safe to spend") + "</b>", typing ? "\u2026" : gbp(Math.abs(safe)), "", " big")
       + '<button id="askSafe" class="btn link">Does this look wrong? Ask Seph</button>';
@@ -1825,8 +1846,8 @@ function render(keepList){
   });
   const fw = foodNow[0] || foodNow[1], foodSun = fw ? ymd(addDays(new Date(fw.split("|")[0] + "T00:00:00Z"), -3)) : "";
   const leaves = {};
-  let run = bal;
-  if (bal !== null && !isNaN(bal)) future.forEach(function(e){ run += e.a; leaves[e.i] = run; });
+  let run = has;
+  if (bal !== null && !isNaN(bal)) route.forEach(function(e){ run += e.a; leaves[e.i] = run; });
   const away = e => e.moved && (e.d < D.cycleStart || e.d > D.cycleEnd);
   const kind = e => e.skip || away(e) ? "skip" : e.i in held ? "next" : "gone";
   const unspent = e => !e.extra && foodOwner(e) && e.a < 0 && e.foodSpent > 0.005 && !e.goneOut;
