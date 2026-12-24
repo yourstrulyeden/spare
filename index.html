@@ -178,7 +178,7 @@
         padding:12px 15px;border:0;border-radius:16px;background:var(--card2);font-size:16.5px;font-weight:600;line-height:1.3;text-align:left}
   .fold.first{margin-top:0}
   .fold span{color:var(--dim);font-weight:400}
-  .fold::after{content:"";width:9px;height:9px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-5px 3px 0 0;flex:none;transition:transform .2s}
+  .fold::after{content:"";grid-column:3;width:9px;height:9px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-5px 3px 0 0;flex:none;transition:transform .2s}
   .fold[aria-expanded=true]::after{transform:rotate(-135deg);margin-top:5px}
   #sendBox{margin-top:12px}
   #sentSome{margin-top:8px}
@@ -283,6 +283,7 @@
 </section>
 <section class="card" id="partnerCard">
   <h2 id="partnerHead"></h2>
+  <div id="owedBits"></div>
   <div class="note" id="partnerNote"></div>
   <label class="tick" id="partnerRow">
     <input type="checkbox" id="paidPartner" class="chk">
@@ -1116,6 +1117,7 @@ function askBalance(key, name){
   });
   keys.forEach(function(k){
     const had = took[k] ? took[k][1] : 0, now = gotAway(k, ev);
+    if (took[k] && names[k] && took[k][0] !== names[k]) { took[k][0] = names[k]; keepTaken(took); }
     if (now === null) { if (waited[k]) parts.push(waited[k]); return; }
     if (!took[k] && !now && saidGone(ev.filter(function(x){ return x.i === k; })[0])) { took[k] = [names[k], 0]; keepTaken(took); }
     const more = pennies(now - had);
@@ -1183,6 +1185,25 @@ function wouldHold(i){
   const x = rowNow(i);
   if (was) edits[i] = was; else delete edits[i];
   return !!x && toCome(readOn())(x);
+}
+const tomorrow = () => ymd(addDays(new Date(today() + "T00:00:00Z"), 1));
+function notInYet(i){
+  const e = rowNow(i), name = shown(e), before = saidGone(e);
+  remember(name + " isn't in yet, so it's down for tomorrow");
+  edits[i] = Object.assign({}, edits[i], {date: tomorrow()});
+  recheck(i, name, before);
+  flash = i;
+  closeEditor(); render();
+}
+const lateOnes = () => { const o = {}, t = today(); D.events.forEach(function(e){ const x = edits[editKey(e)]; if (e.a > 0 && e.d <= t && x && x.date > t && !x.gone && !x.skip) o[editKey(e)] = x.date; }); return o; };
+function stillLate(late, from, to){
+  D.events.forEach(function(e){
+    const i = editKey(e), t = today();
+    if (!(i in late)) return;
+    const x = Object.assign({}, edits[i], {date: late[i]}), a = x.amount != null ? x.amount : e.a;
+    if (to !== null && (from === null ? to >= a : to - from >= a / 4)) { if (e.d === t) delete x.date; else x.date = t; }
+    if (emptyEdit(x)) delete edits[i]; else edits[i] = x;
+  });
 }
 function recheck(i, name, before){
   if (!before && saidGone(rowNow(i)) && wouldHold(i)) askBalance(i, name); else askBalance(null, name);
@@ -1357,6 +1378,7 @@ function renderSuggestion(){
 }
 let lastShare = 0;
 let lastOwed = 0;
+let lastBoth = 0;
 let askOpen = false;
 let whyOpen = false, hisOpen = false, showLater = false, showGone = false, showOff = false, showNext = false, flash = null;
 let lastHer = null, lastHis = null;
@@ -1574,7 +1596,8 @@ function render(keepList){
   const route = ev.filter(e => toCome(anchor)(e) || (e.i in asks.on && stale && e.d > anchor && e.d <= D.cycleEnd));
   const out = future.reduce((s,e)=> e.a<0 ? s-e.a : s, 0);
   const inn = future.reduce((s,e)=> e.a>0 ? s+e.a : s, 0);
-  const incomeLanded = D.inADate <= anchor;
+  const pay = ev.filter(e => !e.extra && e.orig > 0 && e.n === ((R && R.income || [])[0] || {}).n)[0];
+  const incomeLanded = pay ? !pay.skip && !(pay.i in asks.on) && (saidGone(pay) || pay.d <= anchor) : D.inADate <= anchor;
   const paid = document.getElementById("paidPartner").checked;
   const balAfterPaying = !paid || !load("balStale");
   let oneOffsHer = 0, oneOffsJoint = 0, oneOffsHis = 0;
@@ -1598,6 +1621,12 @@ function render(keepList){
     : (paid && !hasSent) ? 0
     : Math.max(Math.round((shareNow - (hasSent ? sentSoFar : 0)) * 100) / 100, 0);
   lastOwed = owedPartner;
+  const hisLater = incomeLanded || !pay || pay.skip || (paid && !hasSent) ? 0 : Math.max(pennies(shareNow - (hasSent ? sentSoFar : 0)), 0);
+  const withHis = function(l){
+    const k = hisLater > 0.005 ? l.findIndex(e => e.i === pay.i) : -1;
+    return k < 0 ? l : l.slice(0, k + 1).concat({i: "his", his: 1, n: P + "'s share", d: pay.d, a: -hisLater}, l.slice(k + 1));
+  };
+  const walk = withHis(route), owedByEnd = owedPartner + (walk === route ? 0 : hisLater);
   document.getElementById("cycle").textContent = nice(D.cycleStart)+" – "+nice(D.cycleEnd);
   const partial = !paid && hasSent && sentSoFar > 0.005;
   $("partnerAmt").textContent = gbp(partial ? Math.max(shareNow - sentSoFar, 0) : paid && hasSent ? sentSoFar : shareNow);
@@ -1605,9 +1634,15 @@ function render(keepList){
   $("partnerName").textContent = P;
   const owes = pennies(shareNow - (hasSent ? sentSoFar : 0));
   const sentAny = hasSent && sentSoFar > 0.005;
+  const before = fromBefore(), over = sentAny ? pennies(-owes) : 0;
+  const both = sentAny && !(owes > 0.005) ? pennies(Math.max(over, 0) + before.tot) : 0;
+  const left = pennies(over + before.last);
+  try { if (left !== (load("over") || 0)) save("over", left); } catch (e) {}
+  lastBoth = both > 0.005 ? both : 0;
   $("partnerHead").textContent = (paid && !hasSent) ? P + "'s share"
     : owes > 0.005 ? "You owe " + P + " " + gbp(owes)
-    : owes < -0.005 && sentAny ? P + " owes you " + gbp(-owes)
+    : both > 0.005 ? P + " owes you " + gbp(both)
+    : both < -0.005 ? "You owe " + P + " " + gbp(-both) + " on payday"
     : sentAny ? "You and " + P + " are square \u2713"
     : "Nothing for " + P + " this month";
   $("partnerCard").style.display = incomeLanded || sentLog().length ? "" : "none";
@@ -1651,9 +1686,16 @@ function render(keepList){
     $("sentAgain").onclick = function(){ askOpen = "all"; render(); $("paidAmtIn").focus(); };
     $("askHis").onclick = function(){ $("mailBtn").onclick(); };
   })();
-  renderTab();
-  let pnote = "";
-  if (sentAny && Math.abs(owes) > 0.005) {
+  renderTab(before, Math.abs(both) > 0.005);
+  let pnote = "", bits = "";
+  if (Math.abs(both) > 0.005) {
+    const row = (k, sub, v) => '<div class="ln"><span>' + k + "<small>" + sub + '</small></span><span class="v">' + v + "</span></div>";
+    const said = "you've sent " + gbp(sentSoFar) + " and his share is " + gbp(shareNow);
+    if (Math.abs(before.tot) > 0.005) bits = row("This month", over > 0.005 ? said : "he's had " + gbp(sentSoFar) + ", and that's all of it", over > 0.005 ? gbp(over) : "\u2713")
+      + row("From before", before.tot > 0 ? "what it's for is further down" : "that part's yours to pay him", (before.tot < 0 ? "\u2212" : "") + gbp(Math.abs(before.tot)));
+    else pnote = said.charAt(0).toUpperCase() + said.slice(1) + ". ";
+    pnote += before.due ? "" : both > 0 ? "It comes off what you send him on payday." : "It goes on top of what you send him on payday.";
+  } else if (sentAny && Math.abs(owes) > 0.005) {
     pnote = "You've sent " + gbp(sentSoFar) + " and his share is " + gbp(shareNow) + ". "
           + (moved.length ? "\u201cWhere that comes from\u201d shows why." : "");
     if (paid && owes > 0.005) pnote += ' <button id="sentRest" class="btn go wide" style="margin-top:10px">I\'ve sent the '
@@ -1663,11 +1705,12 @@ function render(keepList){
   } else if (owes > 0.005) {
     pnote = "It's already kept out of what's safe to spend.";
   }
+  $("owedBits").innerHTML = bits;
   $("partnerNote").innerHTML = pnote;
   const ask = paid && !hasSent ? "all" : askOpen;
   $("paidAsk").style.display = ask ? "" : "none";
   $("paidAsk").dataset.all = ask === "all" ? "1" : "";
-  $("paidAskSays").textContent = ask === "all" ? "How much have you sent him this month, all together? This starts the list again."
+  $("paidAskSays").textContent = ask === "all" ? "How much have you sent him this month, altogether? This starts the list again."
                                                : "How much did you just send him?" + (sentAny ? " That's on top of the " + gbp(sentSoFar) + "." : "");
   const sr = $("sentRest");
   if (sr) sr.onclick = function () {
@@ -1755,12 +1798,12 @@ function render(keepList){
     const line = function(who, x, more){
       if (!x) return "";
       const over = Math.round((x.foodSpent - x.foodBudget) * 100) / 100, of = roundP(x.foodBudget);
-      const pc = x.skip || !(x.foodBudget > 0) ? 0 : Math.min(-x.a / x.foodBudget, 1) * 100;
+      const pc = x.skip || x.goneOut || !(x.foodBudget > 0) ? 0 : Math.min(-x.a / x.foodBudget, 1) * 100;
       return '<div class="fl"><div class="r"><span>' + who
         + (more ? "<small> " + more + "</small>" : "") + "</span><span>"
         + (x.skip ? "none this week"
            : over > 0.005 ? "<b>all used</b> <small>" + gbp(over) + " over the " + of + "</small>"
-           : -x.a < 0.005 ? "<b>all used</b> <small>the whole " + of + "</small>"
+           : x.goneOut || -x.a < 0.005 ? "<b>all used</b> <small>the whole " + of + "</small>"
            : "<b>" + gbp(-x.a) + "</b> <small>left of " + of + "</small>")
         + '</span></div><div class="m"><i style="width:' + pc.toFixed(1) + '%"></i></div></div>';
     };
@@ -1779,10 +1822,11 @@ function render(keepList){
   document.getElementById("toCome").textContent  = gbp(inn);
   const el = $("safe"), note = $("safeNote");
   const pb = $("paceBox"), pbWas = pb.style.display;
-  const age = Math.round((new Date(t + "T00:00:00Z") - new Date(anchor + "T00:00:00Z")) / 864e5);
+  const balUp = load("balUp"), since = balUp && balUp > anchor && balUp <= t ? balUp : anchor;
+  const daysAgo = d => Math.round((new Date(t + "T00:00:00Z") - new Date(d + "T00:00:00Z")) / 864e5), age = daysAgo(since);
   $("balWhen").textContent = bal === null ? "off your bank app, after anything pending"
-    : !stale ? "you typed this today" : "from " + (age === 1 ? "yesterday" : wday(anchor) + " " + nice(anchor));
-  $("bal").className = stale && bal !== null ? "old" : "";
+    : !stale ? "you typed this today" : !age ? "updated today" : "from " + (age === 1 ? "yesterday" : wday(since) + " " + nice(since));
+  $("bal").className = age && bal !== null ? "old" : "";
   $("balNeg").style.display = bal !== null && bal < 60 ? "" : "none";
   $("balNeg").textContent = bal !== null && bal < 0 ? "Not overdrawn" : "I'm overdrawn";
   held = {};
@@ -1799,22 +1843,22 @@ function render(keepList){
     $("whyHead").style.display = "none"; $("whyBox").style.display = "none";
   } else {
     let run = has, low = has, lowOn = t;
-    let goes = 0, comes = 0, food = 0, lowGoes = 0, lowComes = 0, lowFood = 0;
+    let goes = 0, comes = 0, food = 0, his = 0, lowGoes = 0, lowComes = 0, lowFood = 0, lowHis = 0;
     let said = [], lowSaid = [];
     let lastOk = null, stop = null;
-    for (const e of route) {
+    for (const e of walk) {
       run += e.a;
-      if (e.a < 0) { goes -= e.a; if (foodOwner(e) && !e.extra) food -= e.a; }
+      if (e.his) his -= e.a; else if (e.a < 0) { goes -= e.a; if (foodOwner(e) && !e.extra) food -= e.a; }
       else if (e.i in asks.on) said = said.concat(e); else comes += e.a;
-      if (run < low) { low = run; lowOn = e.d; lowGoes = goes; lowComes = comes; lowFood = food; lowSaid = said; }
+      if (run < low) { low = run; lowOn = e.d; lowGoes = goes; lowComes = comes; lowFood = food; lowHis = his; lowSaid = said; }
       if (!stop) { if (run - owedPartner >= -0.005) lastOk = e; else if (e.a < 0) stop = e; }
     }
     const safe = Math.min(has, low) - owedPartner;
-    try { save("leftover", pennies(lowest(bal, future) - owedPartner)); } catch (e) {}
+    try { save("leftover", pennies(lowest(bal, withHis(future)) - owedPartner)); } catch (e) {}
     const lands = route.filter(function(e){ return e.a > 0 && e.d >= lowOn; })[0];
     const inn1 = route.filter(e => e.a > 0 && !e.extra && !(e.i in asks.on))[0];
     let then = null;
-    if (inn1) { const at = route.indexOf(inn1), upTo = route.slice(0, at + 1).reduce((t2, e) => t2 + e.a, has); then = pennies(lowest(upTo, route.slice(at + 1)) - owedPartner); }
+    if (inn1) { const at = walk.indexOf(inn1), upTo = walk.slice(0, at + 1).reduce((t2, e) => t2 + e.a, has); then = pennies(lowest(upTo, walk.slice(at + 1)) - owedPartner); }
     const more = then !== null && then > 0.005 && then > safe + 0.005;
     const tillPay = !more && (lowOn >= ymd(addDays(new Date(D.cycleEnd + "T00:00:00Z"), -3)) || !(low < has));
     const without = Object.keys(asks.on).filter(function(k){ return !lowSaid.some(function(e){ return e.i === k; }); }).map(function(k){ return asks.on[k]; });
@@ -1830,17 +1874,20 @@ function render(keepList){
                 + (stop.d === t ? " today." : " on " + wlong(stop.d) + " " + long(stop.d) + ".")
          : gbp(owedPartner) + " of what's in there is " + P + "'s.")
       : tillPay ? "after every bill and all the food money, until payday"
-      : lands ? "after every bill and all the food money" + (lands.i in asks.on ? "" : ", until " + shown(lands) + " lands on " + wday(lands.d) + " " + nice(lands.d))
+      : lands ? "after every bill and all the food money" + (lands.i in asks.on ? "" : ", until " + shown(lands) + (lands.d < t ? "'s in" : " lands on " + wday(lands.d) + " " + nice(lands.d)))
       : "until " + wlong(lowOn) + " " + long(lowOn) + ", the day your account gets lowest";
     $("safeNext").style.display = more && !typing ? "" : "none";
-    $("safeNext").innerHTML = more ? "<b>" + gbp(then) + "</b> once " + esc(shown(inn1)) + "'s in, " + wday(inn1.d) + " " + nice(inn1.d) : "";
+    $("safeNext").innerHTML = more ? "<b>" + gbp(then) + "</b> once " + esc(shown(inn1)) + "'s in" + (inn1.d < t ? "" : ", " + wday(inn1.d) + " " + nice(inn1.d)) : "";
     const say = [];
     let warn = false;
     if (without.length) say.push("That's without " + esc(listOf(without)) + ", until you've answered.");
-    if (stale) {
+    if (age) {
       warn = true;
-      say.push("This balance is from " + (age === 1 ? "yesterday" : age < 7 ? wlong(anchor) : long(anchor))
+      say.push("This balance is from " + (age === 1 ? "yesterday" : age < 7 ? wlong(since) : long(since))
         + ". Type today's and it's right again.");
+    } else if (daysAgo(anchor) > 1) {
+      say.push("It's " + (daysAgo(anchor) < 7 ? wlong(anchor) + "'s balance" : "your balance from " + long(anchor))
+        + " with your ticks counted, so it won't know about anything else you've spent since.");
     }
     if (!balAfterPaying) {
       warn = true;
@@ -1849,20 +1896,24 @@ function render(keepList){
         + " <button id=\"balFresh\" class=\"btn wide\" style=\"margin-top:8px\">This balance is already"
         + " after I sent it</button>");
     }
-    ev.filter(e => e.a > 0 && !e.extra && !e.skip && !e.goneOut && e.d >= anchor
+    const put = e => e.d > String(e.i).split("|")[0], unsure = [];
+    ev.filter(e => e.a > 0 && !e.extra && !e.skip && !e.goneOut && (e.d >= anchor || put(e))
                    && e.d >= D.cycleStart && e.d <= D.cycleEnd)
       .sort((a,b) => a.d < b.d ? -1 : 1)
       .forEach(function(e){
         const days = Math.round((new Date(e.d+"T00:00:00") - new Date(t+"T00:00:00"))/864e5);
         if (e.d > anchor) {
-          say.push(esc(e.n) + " " + gbp(e.a) + " lands "
-            + (days === 0 ? "today" : days === 1 ? "tomorrow" : "on " + wlong(e.d) + " " + long(e.d)) + ".");
-        } else {
-          say.push("Your " + esc(e.n) + " " + gbp(e.a) + " was due " + (days === 0 ? "today" : "on " + long(e.d))
-            + ", so this counts it as already in that balance. Not landed yet? Type your balance again when it does.");
-        }
+          say.push(esc(e.n) + " " + gbp(e.a) + (days < 0 ? " was due on " + wlong(e.d) + " " + long(e.d) + ", so it isn't in that balance yet."
+            : " lands " + (days === 0 ? "today" : days === 1 ? "tomorrow" : "on " + wlong(e.d) + " " + long(e.d)) + "."));
+        } else unsure.push(e);
       });
-    if (safe < 0 && stop && !typing) say.push("If it can wait, tap it and move it. Or send it to me and I'll look."
+    unsure.forEach(function(e, k){
+      const says = "Your " + esc(e.n) + " " + gbp(e.a) + (put(e) ? " was late, and" : " was due " + (e.d === t ? "today" : "on " + long(e.d)) + ", so") + " this counts it as already in that balance.";
+      say.push(tomorrow() > D.cycleEnd ? says + " Not landed yet? Type your balance again when it does."
+        : says + (put(e) ? '<div class="pair" style="margin-top:8px"><button id="isIn' + k + '" class="btn">It\'s landed</button><button id="notIn' + k + '" class="btn">It\'s not in yet</button></div>'
+                         : '<button id="notIn' + k + '" class="btn wide" style="margin-top:8px">It\'s not in yet</button>'));
+    });
+    if (safe < 0 && stop && !stop.his && !typing) say.push("If it can wait, tap it and move it. Or send it to me and I'll look."
       + "<button id=\"goStop\" class=\"btn wide\">Show me " + esc(shown(stop)) + "</button>");
     if (live && !say.length && note.style.display !== "none") note.style.visibility = "hidden";
     else {
@@ -1870,6 +1921,10 @@ function render(keepList){
       note.innerHTML = say.join("<br>");
       note.style.display = say.length ? "" : "none"; note.style.visibility = "";
     }
+    unsure.forEach(function(e, k){
+      if ($("notIn" + k)) $("notIn" + k).onclick = () => notInYet(e.i);
+      if ($("isIn" + k)) $("isIn" + k).onclick = () => tickGone(e.i);
+    });
     if ($("goStop")) $("goStop").onclick = function(){ closeEditor(); flash = openKey = stop.i; render(); };
     const bf = $("balFresh");
     if (bf) bf.onclick = function () { remember("That balance is from after you sent it"); save("balStale", false); render(); };
@@ -1882,13 +1937,13 @@ function render(keepList){
     };
     const by = "by " + long(lowOn);
     $("whyBox").innerHTML =
-      ln("In your account", gbp(bal), stale ? "on " + long(anchor) : "")
+      ln("In your account", gbp(bal), !stale ? "" : since > anchor ? "from " + long(anchor) + ", updated " + (age ? "on " + long(since) : "today") : "on " + long(anchor))
       + (asks.off ? ln(esc(capital(asks.why)), (asks.off < 0 ? "\u2212" : "+") + gbp(Math.abs(asks.off)), "counted until you answer") : "")
       + (lowGoes - lowFood > 0.005 ? ln("Bills still to go out", "\u2212" + gbp(lowGoes - lowFood), by) : "")
       + (lowFood > 0.005 ? ln("Food and household money", "\u2212" + gbp(lowFood), by) : "")
       + (lowComes > 0.005 ? ln("Coming in before then", "+" + gbp(lowComes)) : "")
       + lowSaid.map(function(e){ return ln(esc(capital(asks.on[e.i])), "+" + gbp(e.a), "counted until you answer"); }).join("")
-      + (owedPartner > 0.005 ? ln("What you owe " + esc(P), "\u2212" + gbp(owedPartner)) : "")
+      + (owedPartner + lowHis > 0.005 ? ln("What you owe " + esc(P), "\u2212" + gbp(owedPartner + lowHis), lowHis ? "once " + esc(shown(pay)) + "'s in" : "") : "")
       + ln("<b>" + (safe < 0 && !typing ? "Short by" : "Safe to spend") + "</b>", typing ? "\u2026" : gbp(Math.abs(safe)), "", " big")
       + '<button id="askSafe" class="btn link">Does this look wrong? Ask Seph</button>';
     $("askSafe").onclick = function(){ $("mailBtn").onclick(); };
@@ -2022,8 +2077,8 @@ function render(keepList){
     const end = document.createElement("div");
     end.className = "endline";
     end.innerHTML = '<span class="ic" aria-hidden="true">\u{1F315}</span><span class="k">Left on payday<small>'
-      + wday(nextPayday()) + " " + nice(nextPayday()) + (owedPartner > 0.005 ? ", after " + esc(P) + "'s money" : "") + "</small></span>"
-      + '<span class="ring">' + gbp(run - owedPartner)
+      + wday(nextPayday()) + " " + nice(nextPayday()) + (owedByEnd > 0.005 ? ", after " + esc(P) + "'s money" : "") + "</small></span>"
+      + '<span class="ring">' + gbp(run - owedByEnd)
       + '<svg viewBox="0 0 120 46" preserveAspectRatio="none" aria-hidden="true"><path d="M22 9C52 1 96 2 110 13c11 9 3 24-26 29-30 5-68 2-78-10C-1 22 14 9 46 5c16-2 33-2 46 1"/></svg></span>';
     box.appendChild(end);
   }
@@ -2124,18 +2179,28 @@ function render(keepList){
   })();
   renderNews();
   renderPots();
-  renderPayCard({t: t, bal: bal, carry: carry, unset: carryUnset, owes: incomeLanded ? owes : null});
+  renderPayCard({t: t, bal: bal, carry: carry, unset: carryUnset, owes: incomeLanded ? owes : null, wait: pay && !incomeLanded ? shown(pay) : ""});
   renderSuggestion();
   save("edits", edits);
   reconcileCarried();
   renderUndo();
 }
 let tabOpen = false;
-function renderTab(){
-  const all = (R && R.tab) || [], sum = l => pennies(l.reduce((t, x) => t + x.a, 0));
-  const live = all.filter(x => !x.w), now = live.filter(x => x.d <= D.cycleStart), next = live.filter(x => x.d === nextPayday());
-  const later = live.filter(x => x.d > nextPayday()), waits = all.filter(x => x.w);
-  const done = extras.some(x => x.tab), due = done ? 0 : sum(now), head = $("tabHead"), box = $("tabBox"), take = $("tabTake");
+function lastOver(){
+  if (load("overOff")) return 0;
+  try { const v = JSON.parse(localStorage.getItem("spare:" + prevCycleStart() + ":over")); return typeof v === "number" && Math.abs(v) > 0.005 ? v : 0; } catch (e) { return 0; }
+}
+function fromBefore(){
+  const all = (R && R.tab) || [], sum = l => pennies(l.reduce((t, x) => t + x.a, 0)), last = lastOver();
+  const live = all.filter(x => !x.w), next = live.filter(x => x.d === nextPayday()), done = extras.some(x => x.tab);
+  const now = (last ? [{n: last > 0 ? "Last month, you sent him too much" : "Last month, still to send him", a: last, last: 1}] : [])
+              .concat(live.filter(x => x.d <= D.cycleStart));
+  const due = done ? 0 : sum(now);
+  return {sum: sum, due: due, show: due ? now : next, tot: due || sum(next), last: done ? 0 : last,
+          any: !!(live.length || last), later: live.filter(x => x.d > nextPayday()), waits: all.filter(x => x.w)};
+}
+function renderTab(b, both){
+  const sum = b.sum, due = b.due, show = b.show, tot = b.tot, later = b.later, waits = b.waits, head = $("tabHead"), box = $("tabBox"), take = $("tabTake");
   take.style.display = Math.abs(due) > 0.005 ? "" : "none";
   take.textContent = due > 0 ? "Take the " + gbp(due) + " he owes you off it" : "Add the " + gbp(-due) + " you owe him to it";
   take.onclick = function(){
@@ -2144,18 +2209,18 @@ function renderTab(){
     save("extras", extras);
     render();
   };
-  const show = due ? now : next, tot = sum(show);
-  head.style.display = live.length || waits.length ? "" : "none";
+  head.style.display = b.any || waits.length ? "" : "none";
   head.setAttribute("aria-expanded", tabOpen ? "true" : "false");
-  head.innerHTML = (Math.abs(tot) > 0.005 ? (tot > 0 ? "He owes you " : "You owe him ") + gbp(Math.abs(tot)) + " from before" : "What he owes you from before")
+  head.innerHTML = (Math.abs(tot) > 0.005 ? (both ? "The " : tot > 0 ? "He owes you " : "You owe him ") + gbp(Math.abs(tot)) + " from before" : "What he owes you from before")
     + " <span>" + (due ? "now" : Math.abs(tot) > 0.005 ? "on payday" : "") + "</span>";
   head.onclick = function(){ tabOpen = !tabOpen; render(true); };
   box.style.display = tabOpen ? "" : "none";
-  const ln = x => '<div class="ln"><span>' + esc(x.n) + (x.w ? "<small>" + esc(x.w) + "</small>" : "") + '</span><span class="v">' + (x.a < 0 ? "\u2212" : "") + gbp(Math.abs(x.a)) + "</span></div>";
+  const ln = x => '<div class="ln"><span>' + esc(x.n) + (x.w ? "<small>" + esc(x.w) + "</small>" : "") + (x.last ? '<button id="overOk" class="btn link" style="display:block;padding-left:0">Already sorted</button>' : "") + '</span><span class="v">' + (x.a < 0 ? "\u2212" : "") + gbp(Math.abs(x.a)) + "</span></div>";
   const days = later.map(x => x.d).filter((d, k, l) => l.indexOf(d) === k).sort();
   box.innerHTML = !tabOpen ? "" : show.map(ln).join("")
     + (days.length ? '<div class="note" style="margin-top:8px">After that, ' + listOf(days.map(d => gbp(sum(later.filter(x => x.d === d))) + " on " + nice(d))) + ".</div>" : "")
     + (waits.length ? '<h3 class="grp">Not counted yet</h3>' + waits.map(ln).join("") : "");
+  if ($("overOk")) $("overOk").onclick = function(){ remember("Last month's " + gbp(Math.abs(b.last)) + " with " + P + " is sorted"); save("overOff", 1); render(); };
 }
 function potsSaved(){ try { return JSON.parse(localStorage.getItem("spare:pots")) || {}; } catch (e) { return {}; } }
 const keepPots = p => localStorage.setItem("spare:pots", JSON.stringify(p));
@@ -2262,7 +2327,7 @@ function renderPayCard(is){
     [is.unset ? "Put in what you had left over" : is.carry < 0 ? "Check last month was short, " + gbp(-is.carry)
        : "Check what was left over, " + gbp(is.carry), !!mine.c,
      go("monthCard", () => { if ($("carryEdit").style.display === "none") $("carryRow").onclick(); keep({c: 1}); })],
-    [is.owes !== null && is.owes > 0.005 ? "Send " + P + " his " + gbp(is.owes) : "Send " + P + " his share",
+    [is.owes !== null && is.owes > 0.005 ? "Send " + P + " his " + gbp(is.owes) : "Send " + P + " his share" + (is.wait ? ", once " + is.wait + "'s in" : ""),
      is.owes !== null && is.owes <= 0.005, go("partnerCard")]
   ];
   const on = age >= 0 && age <= 4 && !mine.off && !jobs.every(function(j){ return j[1]; });
@@ -2298,7 +2363,7 @@ function renderNews(){
 }
 function tellHer(msg){ newsText = msg || ""; renderNews(); }
 const ADD_SAYS = "Only needed if {P}'s paying some of it, or it hasn't gone out yet. Anything else, just change your balance.";
-const FOOD_SAYS = "Halve the delivery between you and {P}. Leave a box empty if there isn't one.";
+const FOOD_SAYS = "Halve the delivery between you and {P}. Leave a box empty if there's nothing to go in it.";
 const withP = s => s.replace("{P}", P);
 const FOOD_BOXES = [["fHer", null, "e"], ["fHis", "a", "a"], ["fHh", "j", "j"]];
 function buildForms(){
@@ -2460,6 +2525,7 @@ function foodLeft(){
     const x = nearestFood(list.filter(e => !e.extra && foodOwner(e) === p[2] && e.orig < 0)
                               .sort((a, b) => a.i < b.i ? -1 : 1), dIso, p[2]);
     if (!x || x.skip) { says.textContent = so; return; }
+    if (x.goneOut) { says.textContent = (so ? so + ", " : "") + "ticked as gone out"; says.className = ""; return; }
     const left = pennies(x.foodBudget - x.foodSpent - (r.v || 0));
     says.textContent = (so ? so + ", " : "") + (left < -0.005 ? gbp(-left) + " over" : (r.v ? "leaves " + gbp(left) : gbp(left) + " left"));
     says.className = left < -0.005 ? "warnc" : "";
@@ -2833,7 +2899,7 @@ function changeText(){
     out += "\n\nBalance I typed: " + gbp(br) + " on " + nice(load("balOn") || today());
   }
   out += (br !== null && isFinite(br) ? "\n" : "\n\n")
-       + "The app says still to send " + P + ": " + gbp(lastOwed);
+       + "The app says still to send " + P + ": " + gbp(lastOwed) + (lastBoth ? "\n" + P + " owes me " + gbp(lastBoth) + " altogether" : "");
   return out + "\n\nAre any of these permanent?";
 }
 document.getElementById("mailBtn").onclick = () => {
@@ -2845,8 +2911,8 @@ document.getElementById("copyBtn").onclick = () => {
   const txt = changeText();
   const done = () => {
     const b = document.getElementById("copyBtn");
-    b.textContent = "copied";
-    setTimeout(() => { b.textContent = "or just copy it"; }, 2000);
+    b.textContent = "Copied";
+    setTimeout(() => { b.textContent = "Or just copy it"; }, 2000);
   };
   if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done, () => prompt("Copy this:", txt));
   else prompt("Copy this:", txt);
@@ -2858,7 +2924,9 @@ bal.addEventListener("input", () => {
   balTyped = Date.now(); clearTimeout(balPause);
   balPause = setTimeout(function(){ if (document.activeElement === bal) render(true); }, 1500);
   lastStep = null; stay = {}; forgetAsked();
-  save("bal", bal.value); save("balOn", today()); save("balStale", false);
+  const late = balWas ? balWas.late : lateOnes(), from = readAmount(balWas ? balWas.v : load("bal"), true).v;
+  save("bal", bal.value); save("balOn", today()); save("balStale", false); drop(["balUp"]);
+  stillLate(late, from, readAmount(bal.value, true).v);
   render();
 });
 paid.addEventListener("change", () => {
@@ -2949,7 +3017,7 @@ if (cc) cc.addEventListener("click", () => {
 });
 let balWas = null, balTyped = 0, balPause = null;
 bal.addEventListener("focus", () => {
-  balWas = {v: load("bal"), on: load("balOn"), stale: load("balStale"), took: tookNow(), ask: load("suggest"), guess: load("guess")};
+  balWas = {v: load("bal"), on: load("balOn"), stale: load("balStale"), took: tookNow(), ask: load("suggest"), guess: load("guess"), up: load("balUp"), late: lateOnes()};
   setTimeout(() => { try { bal.setSelectionRange(0, bal.value.length); } catch (e) {} }, 0);
 });
 bal.addEventListener("blur", () => {
@@ -2960,6 +3028,8 @@ bal.addEventListener("blur", () => {
     keepTaken(balWas.took);
     if (balWas.ask) save("suggest", balWas.ask);
     if (balWas.guess) save("guess", balWas.guess);
+    if (balWas.up) save("balUp", balWas.up);
+    stillLate(balWas.late, null, null);
     soon(render);
   }
   balWas = null;
@@ -3250,7 +3320,7 @@ window.__rulesRefresh = refreshRules;
     b.value = s.to.toFixed(2);
     const was = s.fresh ? {} : tookNow();
     save("bal", b.value); save("balStale", false);
-    if (s.fresh || !load("balOn")) save("balOn", today());
+    if (s.fresh || !load("balOn")) save("balOn", today()); else save("balUp", today());
     if (s.fresh) save("guess", 1);
     answered(s.fresh ? takenByGuess() : partsOf(s), true, was);
     save("suggest", null);
